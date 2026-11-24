@@ -9,13 +9,17 @@ import type { Block } from '../src/data/schema';
 
 const extras = allMissions().filter(e => e.mission.optional);
 
-it('열한 선택 미션은 같은 파트 필수 미션 뒤에 있고 같은 NPC 한 명이 맡아요', () => {
-  expect(extras).toHaveLength(11);
+it('선택 미션 id와 파트·NPC의 제안 순서가 맞아요', async () => {
+  const { moreMissions } = await import('../src/data/chapters/ch7More');
+  const ids = ['ch6-p1-x1', 'ch6-p2-x1', 'ch6-p3-x1', 'ch5-p3-x1', 'ch7-p1-x1', 'ch7-p3-x1',
+    'ch8-p1-x1', 'ch8-p3-x1', 'ch3-p1-x1', 'ch3-p3-x1', 'ch4-p3-x1', ...moreMissions.map(m => m.id)];
+  expect(extras.map(e => e.mission.id).sort()).toEqual(ids.sort());
   for (const { mission, part } of extras) {
     const previous = part.missions[part.missions.indexOf(mission) - 1];
-    expect(previous.optional, mission.id).toBeFalsy();
+    const first = part.missions.findIndex(m => m.optional);
+    expect(first).toBeGreaterThan(0);
+    expect(part.missions.slice(first).every(m => m.optional)).toBe(true);
     expect(previous.npc).toBe(mission.npc);
-    expect(part.missions.at(-1)?.id).toBe(mission.id);
     expect(Object.keys(mission.reward!)).toEqual(['coins']);
     expect(mission.reward!.coins).toBeGreaterThanOrEqual(5);
     expect(mission.reward!.coins).toBeLessThanOrEqual(10);
