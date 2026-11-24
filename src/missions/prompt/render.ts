@@ -8,7 +8,12 @@ export function renderOutput(o: PromptOutcome): HTMLElement {
   const box = h('div', {}, h('div', { class: 'opening' }, o.opening));
   if (o.render === 'list') box.append(h('ol', {}, ...o.lines.map((l) => h('li', {}, l))));
   else if (o.render === 'table') {
-    box.append(h('table', {}, ...o.lines.map((l, i) => h('tr', {}, h('td', {}, String(i + 1)), h('td', {}, l)))));
+    const table = h('table');
+    for (const [i, line] of o.lines.entries()) {
+      const cells = line.includes('\t') ? line.split('\t') : [String(i + 1), line];
+      table.append(h('tr', {}, ...cells.map(cell => h('td', {}, cell))));
+    }
+    box.append(table);
   } else if (o.render === 'poem') {
     box.append(h('div', { class: 'poem' }, ...o.lines.flatMap((l) => [h('p', {}, `♪ ${l} ♪`), h('p', {}, '랄라라 랄라라, 노래는 계속돼요 ♪')])));
   } else box.append(h('p', {}, o.lines.join(' ')));

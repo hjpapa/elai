@@ -1,5 +1,5 @@
 import { composePromptImage } from './image';
-import type { PromptCheck, PromptData, PromptFollowUp, PromptOption, PromptQuality, PromptRender, PromptSlotId } from '../../data/schema';
+import type { PromptCase, PromptCheck, PromptData, PromptFollowUp, PromptOption, PromptQuality, PromptRender, PromptSlotId } from '../../data/schema';
 import type { Stars } from '../core/types';
 
 /** 칸별로 고른 선택지 id(비우면 undefined) */
@@ -63,6 +63,7 @@ export function evaluatePrompt(data: PromptData, choice: PromptChoice): PromptOu
   let lines: string[];
   let hard = false;
   if (!task) lines = data.fallback.body;
+  else if (task.quality === 'good' && how?.style && task.styles?.[how.style]) lines = task.styles[how.style];
   else if (task.quality === 'good') {
     const easy = how !== undefined && how.quality !== 'bad';
     hard = !easy && !!task.hardBody;
@@ -73,6 +74,67 @@ export function evaluatePrompt(data: PromptData, choice: PromptChoice): PromptOu
   const success = imageMatches && !privacy && task?.quality === 'good' && score >= 6;
   const stars: Stars = !success ? 0 : score === 8 ? 3 : score >= 7 ? 2 : 1;
   return { opening, lines, render: format?.render ?? 'paragraph', issues, score, privacy, hard, success, stars };
+}
+
+export function caseData(data: PromptData, c: PromptCase): PromptData {
+  const { cases: _cases, ...base } = data;
+  return {
+    ...base, client: c.client, request: c.request,
+    slots: data.slots.map(slot => ({
+      ...slot, options: slot.options.map(opt => ({ ...opt, ...c.patch[slot.id]?.[opt.id] })),
+    })),
+  };
+}
+
+export function evaluateCases(data: PromptData, choice: PromptChoice | Record<string, PromptChoice>) {
+  const cases = data.cases;
+  const results: Record<string, PromptOutcome> = {};
+  for (const c of cases?.list ?? []) {
+    const selected = cases?.mode === 'each' ? (choice as Record<string, PromptChoice>)[c.id] ?? {} : choice as PromptChoice;
+    results[c.id] = evaluatePrompt(caseData(data, c), selected);
+  }
+  const outcomes = Object.values(results);
+  const stars = outcomes.length ? Math.min(...outcomes.map(o => o.stars)) as Stars : 0;
+  return { results, success: stars > 0, stars };
+}
+
+function caseProblems(data: PromptData): string[] {
+  const rule = data.cases;
+  if (!rule) return [];
+  const errors: string[] = [];
+  if (data.criteria || data.diagnose || data.image) errors.push('여러 의뢰는 다른 활동과 따로 써요.');
+  if (rule.list.length < (rule.mode === 'each' ? 2 : 3)) errors.push('비교할 의뢰가 부족해요.');
+  if (new Set(rule.list.map(c => c.id)).size !== rule.list.length) errors.push('의뢰 id가 겹쳐요.');
+  for (const c of rule.list) {
+    for (const [id, options] of Object.entries(c.patch)) {
+      const slot = data.slots.find(s => s.id === id);
+      if (!slot || Object.keys(options).some(key => !slot.options.some(o => o.id === key))) errors.push(c.label + ': 없는 칸이나 선택지예요.');
+    }
+  }
+  const cases = rule.list.map(c => caseData(data, c));
+  if (cases.some(d => evaluatePrompt(d, goodChoice(d)).stars !== 3)) errors.push('각 의뢰에 별 세 개 풀이가 필요해요.');
+  if (rule.mode === 'each') {
+    const q = rule.question;
+    if (!q || !q.q.trim() || q.choices.length < 2 || !Number.isInteger(q.answer) || !q.choices[q.answer]?.trim()) errors.push('비교 질문과 정답을 살펴요.');
+    for (const [i, first] of cases.entries()) for (const other of cases.slice(i + 1)) {
+      const differs = first.slots.filter(slot => !slot.options.some(o => o.quality === 'good' && optionOf(other, slot.id, o.id)?.quality === 'good'));
+      if (differs.length < 2) errors.push('두 의뢰의 좋은 칩은 두 칸 이상 달라야 해요.');
+    }
+  } else {
+    let orders: PromptChoice[] = [{}];
+    for (const slot of data.slots) {
+      orders = orders.flatMap(order => slot.options.map(o => ({ ...order, [slot.id]: o.id })));
+    }
+    const single = new Set<number>();
+    let common = false;
+    for (const order of orders) {
+      const scores = cases.map(d => evaluatePrompt(d, order).stars);
+      if (scores.length && scores.every(score => score === 3)) common = true;
+      if (scores.filter(score => score > 0).length === 1) single.add(scores.findIndex(score => score > 0));
+    }
+    if (!common || single.size !== cases.length) errors.push('공통 풀이와 각 의뢰 전용 풀이를 확인해요.');
+  }
+  return errors;
 }
 
 /* ── 기준표 ── */
@@ -150,7 +212,7 @@ function oneSlotVariants(data: PromptData, base: PromptChoice): PromptChoice[] {
 
 /** 데이터 점검: 기준표와 원인 찾기가 학생이 끝까지 풀 수 있게 짜였는지 봐요. 문제가 없으면 빈 배열이에요. */
 export function promptProblems(data: PromptData): string[] {
-  const problems: string[] = [];
+  const problems = caseProblems(data);
   if (new Set(data.slots.map(s => s.id)).size !== data.slots.length) problems.push('주문서 칸 id가 겹쳐요.');
   for (const slot of data.slots) {
     if (new Set(slot.options.map(o => o.id)).size !== slot.options.length) problems.push(`${slot.label}: 선택지 id가 겹쳐요.`);

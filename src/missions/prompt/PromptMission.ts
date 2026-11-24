@@ -4,6 +4,7 @@ import { clear, h, lines, sleep } from '../../ui/dom';
 import { pxImg } from '../../ui/icons';
 import type { MissionContext, MissionEngine, Stars } from '../core/types';
 import { checkCriteriaPick, criteriaResults, evaluatePrompt, type CriterionResult, type PromptChoice, type PromptOutcome } from './evaluate';
+import { PromptCases } from './PromptCases';
 import { PromptDiagnose } from './PromptDiagnose';
 import { renderOutput, renderPromptImage } from './render';
 
@@ -65,6 +66,11 @@ export class PromptMission implements MissionEngine {
 
   mount(ctx: MissionContext): void {
     if (ctx.mission.kind !== 'prompt' || !ctx.mission.data) return;
+    if (ctx.mission.data.cases) {
+      this.inner = new PromptCases();
+      this.inner.mount(ctx);
+      return;
+    }
     if (ctx.mission.data.diagnose) {
       this.inner = new PromptDiagnose();
       this.inner.mount(ctx);

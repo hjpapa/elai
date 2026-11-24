@@ -1,0 +1,3 @@
+.prompt-compare { width: 100%; table-layout: fixed; border-collapse: collapse; margin-block: 1rem; }
+.prompt-compare th, .prompt-compare td { padding: .4rem; border: 1px solid #718095; overflow-wrap: anywhere; }
+.prompt-compare caption { text-align: left; font-weight: bold; }

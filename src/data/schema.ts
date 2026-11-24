@@ -141,6 +141,9 @@ export interface PromptOption {
   render?: PromptRender;
   /** 개인정보가 들어간 선택지 */
   privacy?: boolean;
+  /** how 칸의 글투와 task 칸의 글투별 본문 */
+  style?: string;
+  styles?: Record<string, string[]>;
 }
 export interface PromptSlot {
   id: PromptSlotId;
@@ -179,7 +182,18 @@ export interface PromptFollowUp {
   /** 고쳐 물은 뒤 젠의 설명 */
   feedback: string;
 }
+export type PromptOptionPatch = Partial<Pick<PromptOption, 'quality' | 'feedback' | 'opening' | 'body' | 'hardBody' | 'styles' | 'render'>>;
+
+export interface PromptCase {
+  id: string;
+  label: string;
+  client: string;
+  request: string;
+  patch: Partial<Record<PromptSlotId, Record<string, PromptOptionPatch>>>;
+}
+
 export interface PromptData {
+  cases?: { mode: 'each' | 'shared'; list: PromptCase[]; question?: { q: string; choices: string[]; answer: number } };
   initialChoice?: Partial<Record<PromptSlotId, string>>;
   image?: { width: number; height: number; palette: Record<string, string>; layers: { slot: PromptSlotId; option: string; rows: string[] }[] };
   client: string;
