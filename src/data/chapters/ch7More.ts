@@ -112,4 +112,45 @@ export const clarifyPicture = extra('ch7-p3-x2', '애매한 그림 부탁 되묻
   explain: '애매한 부탁은 먼저 물어봐요.\n개인정보 없이도 그림을 정해요.',
 });
 
-export const moreMissions = [readers, riddles, clarifyPicture];
+const notices = [
+  { id: 'kit', label: '1학년 알림', topic: '운동복 준비', client: '별반',
+    request: '내일 섬 운동회가 열려요.\n입을 옷과 신발을 알려 줘요.',
+    lines: ['내일은 섬 운동회예요.', '움직이기 편한 옷을 입어요.', '운동화를 신고 만나요.'] },
+  { id: 'return', label: '3학년 알림', topic: '빌린 책 반납', client: '모래반',
+    request: '금요일이 책을 돌려주는 날이에요.\n도서관 반납함을 알려 줘요.',
+    lines: ['금요일은 책을 돌려주는 날이에요.', '빌린 책을 챙겨요.', '도서관 반납함에 넣어요.'] },
+  { id: 'trip', label: '5학년 알림', topic: '체험 학습 준비물', client: '파도반',
+    request: '목요일에 갯벌을 살펴봐요.\n물병과 관찰장을 알려 줘요.',
+    lines: ['목요일에 갯벌을 살펴봐요.', '마실 물을 물병에 담아요.', '관찰할 내용을 적을 공책을 챙겨요.'] },
+];
+
+export const template = extra('ch7-p2-x3', '주문서 틀 만들기', {
+  client: '섬 알림방', request: '한 주문서로 세 반에 알려 줘요.',
+  fallback: { opening: '섬 학급 알림이에요.', body: ['어떤 소식을 전할까요?'] },
+  slots: [
+    slot('role', '누구처럼 전할까요?', [
+      { id: 'helper', text: '학급 알림 도우미처럼', quality: 'good', opening: '우리 반 알림을 읽어 봐요.' },
+      { id: 'poet', text: '시 낭송자처럼', quality: 'bad', opening: '섬 소식을 노래해요.', feedback: '학급에서 할 일을 또렷하게 전해요.' },
+    ]),
+    slot('task', '의뢰마다 어디가 바뀔까요?', [
+      { id: 'topic', text: '[부탁받은 일]을 알려 줘요', quality: 'good', body: ['의뢰에서 할 일을 찾아요.'], hardBody: ['해당 일정의 준비 사항을 안내해요.'] },
+      ...notices.map(n => ({ id: n.id, text: n.topic + ' 안내만 써요', quality: 'bad' as const, body: n.lines,
+        feedback: n.topic + '만 담았어요.\n다른 반의 부탁도 살펴봐요.' })),
+    ]),
+    slot('how', '누가 읽게 될까요?', [
+      { id: 'reader', text: '[읽는 사람]이 아는 말로 짧게', quality: 'good' },
+      { id: 'formal', text: '긴 보고서 말투로', quality: 'bad', feedback: '학생이 읽기 쉬운 말이 필요해요.' },
+    ]),
+    slot('format', '준비할 것을 어떻게 보일까요?', [
+      { id: 'list', text: '번호를 붙여 세 줄로', quality: 'good', render: 'list' },
+      { id: 'poem', text: '노래 가사로 길게', quality: 'bad', render: 'poem', feedback: '각자 준비할 것을 줄마다 적어요.' },
+    ]),
+  ],
+  cases: { mode: 'shared', list: notices.map(n => ({
+    id: n.id, label: n.label, client: n.client + ' · ' + n.label, request: n.request,
+    patch: { task: { topic: { body: n.lines }, [n.id]: { quality: 'good', body: n.lines } } },
+  })) },
+  explain: '센서 규칙 하나로 세 길을 갔지요.\n바뀔 곳을 비워 두면 틀이 돼요.',
+}, 10);
+
+export const moreMissions = [readers, riddles, clarifyPicture, template];
