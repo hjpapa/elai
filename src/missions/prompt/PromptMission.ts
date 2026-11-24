@@ -4,6 +4,7 @@ import { clear, h, lines, sleep } from '../../ui/dom';
 import { pxImg } from '../../ui/icons';
 import type { MissionContext, MissionEngine, Stars } from '../core/types';
 import { checkCriteriaPick, criteriaResults, evaluatePrompt, type CriterionResult, type PromptChoice, type PromptOutcome } from './evaluate';
+import { PromptClarify } from './PromptClarify';
 import { PromptCases } from './PromptCases';
 import { PromptDiagnose } from './PromptDiagnose';
 import { renderOutput, renderPromptImage } from './render';
@@ -40,6 +41,7 @@ export class PromptMission implements MissionEngine {
   private ctx!: MissionContext;
   private data!: PromptData;
   private inner: MissionEngine | null = null;
+  private clarify?: PromptClarify;
   private choice: PromptChoice = {};
   private attempts = 0;
   private best: Stars = 0;
@@ -82,14 +84,16 @@ export class PromptMission implements MissionEngine {
     this.ctx = ctx;
     this.data = ctx.mission.data;
     this.choice = { ...this.data.initialChoice };
+    const request = h('div', {}, ...lines(this.data.request));
+    if (this.data.clarify) this.clarify = new PromptClarify(this.data, request);
     this.ask.addEventListener('click', () => void this.request());
     this.done.addEventListener('click', () =>
       ctx.finish({
         success: true,
-        stars: this.best,
+        stars: this.clarify?.stars(this.best) ?? this.best,
         attempts: this.attempts,
         hints: 0,
-        bonus: this.firstTryPerfect ? '한 번에 성공! 주문서 장인' : undefined,
+        bonus: this.firstTryPerfect && (!this.clarify || this.clarify.stars(this.best) === 3) ? '한 번에 성공! 주문서 장인' : undefined,
       }),
     );
     clear(this.out);
@@ -103,7 +107,8 @@ export class PromptMission implements MissionEngine {
         h(
           'div',
           {},
-          h('div', { class: 'request' }, h('b', {}, `의뢰인: ${this.data.client}`), h('div', {}, ...lines(this.data.request))),
+          h('div', { class: 'request' }, h('b', {}, `의뢰인: ${this.data.client}`), request),
+          this.clarify?.el ?? null,
           this.criteriaEl,
           this.slotsEl,
           this.predictEl,
@@ -312,6 +317,7 @@ export class PromptMission implements MissionEngine {
   }
 
   private async request(): Promise<void> {
+    if (this.clarify && !this.clarify.ready()) return;
     if (this.cards.length) {
       if (!this.criteriaSet) {
         this.criteriaNote = '먼저 좋은 답의 조건을 골라요.';

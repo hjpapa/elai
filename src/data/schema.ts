@@ -200,7 +200,16 @@ export interface PromptExampleCard {
   feedback?: string;
 }
 
+export interface PromptClarifyQuestion {
+  id: string;
+  text: string;
+  kind: 'key' | 'extra' | 'privacy';
+  answer?: string;
+  feedback: string;
+}
+
 export interface PromptData {
+  clarify?: { intro: string; limit: number; questions: PromptClarifyQuestion[] };
   examples?: { label: string; question: string; missing: string; cards: PromptExampleCard[]; after: { q: string; choices: string[]; answer: number } };
   cases?: { mode: 'each' | 'shared'; list: PromptCase[]; question?: { q: string; choices: string[]; answer: number } };
   initialChoice?: Partial<Record<PromptSlotId, string>>;

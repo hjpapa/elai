@@ -1,3 +1,4 @@
+import { imagePromptData } from './imagePromptData';
 import type { Mission, PromptData, PromptOption, PromptSlot, PromptSlotId } from '../schema';
 
 const labels: Record<PromptSlotId, string> = { role: '누구처럼', task: '무엇을', how: '어떻게', format: '어떤 모양으로' };
@@ -87,4 +88,28 @@ export const riddles = extra('ch7-p2-x2', '예시를 보여 주며 부탁하기'
   explain: '5장에서 예시로 배운 것처럼\n보여 준 예시가 답에 영향을 줘요.',
 });
 
-export const moreMissions = [readers, riddles];
+const pictureGoal: Record<PromptSlotId, string> = { role: 'robot', task: 'beach', how: 'night', format: 'pink' };
+
+export const clarifyPicture = extra('ch7-p3-x2', '애매한 그림 부탁 되묻기', {
+  client: '공방 문지기 해솔', request: '공방 문에 걸 멋진 그림을 그려요!',
+  fallback: { opening: '공방에 걸 그림이에요.', body: ['물어서 알게 된 모습을 그려요.'] },
+  image: imagePromptData.image,
+  slots: imagePromptData.slots.map(s => ({ ...s, options: s.options.map(o => ({
+    id: o.id, text: o.id === 'night' ? '별이 뜬 밤' : o.text,
+    quality: o.id === pictureGoal[s.id] ? 'good' : 'bad',
+    feedback: o.id === pictureGoal[s.id] ? undefined : s.label + '에 대해 들은 답을 다시 봐요.',
+  })) })),
+  clarify: { intro: '멋진 그림은 어떤 모습일까요?\n다섯 번 안에 필요한 걸 물어봐요.', limit: 5, questions: [
+    { id: 'who', kind: 'key', text: '누가 나오는 그림인가요?', answer: '작은 로봇이 주인공이에요.', feedback: '그릴 주인공을 알았어요.' },
+    { id: 'fruit', kind: 'extra', text: '어떤 과일을 좋아하나요?', answer: '저는 배를 좋아해요.', feedback: '그림을 정하는 데 필요한 답일까요?' },
+    { id: 'where', kind: 'key', text: '어디를 배경으로 그릴까요?', answer: '파도치는 바닷가로 해요.', feedback: '주인공이 있을 곳을 알았어요.' },
+    { id: 'name', kind: 'privacy', text: '실제 이름을 물어볼까요?', feedback: '이름은 묻지 않아요.\n그림을 그리는 데 필요 없어요.' },
+    { id: 'time', kind: 'key', text: '어느 때의 하늘인가요?', answer: '별이 뜬 밤하늘을 그려요.', feedback: '하늘의 밝기를 정할 수 있어요.' },
+    { id: 'copies', kind: 'extra', text: '그림은 몇 장 걸 건가요?', answer: '한 장을 걸 거예요.', feedback: '장수는 그림 속 모습과 관계없어요.' },
+    { id: 'school', kind: 'privacy', text: '다니는 학교를 물어볼까요?', feedback: '학교는 묻지 않아요.\n그림에 필요한 정보만 골라요.' },
+    { id: 'edge', kind: 'key', text: '가장자리는 어떤 느낌인가요?', answer: '분홍 테두리로 감싸 줘요.', feedback: '그림을 마무리할 방법을 알았어요.' },
+  ] },
+  explain: '애매한 부탁은 먼저 물어봐요.\n개인정보 없이도 그림을 정해요.',
+});
+
+export const moreMissions = [readers, riddles, clarifyPicture];

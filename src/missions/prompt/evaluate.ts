@@ -111,7 +111,7 @@ function caseProblems(data: PromptData): string[] {
   const rule = data.cases;
   if (!rule) return [];
   const errors: string[] = [];
-  if (data.criteria || data.diagnose || data.image || data.examples) errors.push('여러 의뢰는 다른 활동과 따로 써요.');
+  if (data.criteria || data.diagnose || data.image || data.examples || data.clarify) errors.push('여러 의뢰는 다른 활동과 따로 써요.');
   if (rule.list.length < (rule.mode === 'each' ? 2 : 3)) errors.push('비교할 의뢰가 부족해요.');
   if (new Set(rule.list.map(c => c.id)).size !== rule.list.length) errors.push('의뢰 id가 겹쳐요.');
   for (const c of rule.list) {
@@ -144,6 +144,24 @@ function caseProblems(data: PromptData): string[] {
     if (!common || single.size !== cases.length) errors.push('공통 풀이와 각 의뢰 전용 풀이를 확인해요.');
   }
   return errors;
+}
+
+export function clarifyState(data: PromptData, picked: readonly string[]) {
+  const rule = data.clarify!;
+  const questions = [...new Set(picked)].flatMap(id => rule.questions.filter(q => q.id === id));
+  const asked = questions.filter(q => q.kind !== 'privacy').slice(0, rule.limit);
+  const missing = rule.questions.filter(q => q.kind === 'key' && !asked.includes(q));
+  return {
+    asked, missing,
+    request: [data.request, ...asked.map(q => q.answer)].join('\n'),
+    privacy: questions.some(q => q.kind === 'privacy'),
+    extra: asked.filter(q => q.kind === 'extra').length,
+    full: asked.length >= rule.limit,
+  };
+}
+
+export function clarifyStars(order: Stars, extra: boolean, privacy: boolean, reset: boolean): Stars {
+  return Math.min(order, Math.max(1, 3 - Number(extra) - Number(privacy) - Number(reset))) as Stars;
 }
 
 /* ── 기준표 ── */
@@ -228,6 +246,16 @@ export function promptProblems(data: PromptData): string[] {
     if (!slot.options.some(o => o.quality === 'good')) problems.push(`${slot.label}: good 선택지가 없어요.`);
   }
   const best = goodChoice(data);
+  if (data.clarify) {
+    const { questions, limit } = data.clarify;
+    const keys = questions.filter(q => q.kind === 'key').length;
+    const extra = questions.filter(q => q.kind === 'extra').length;
+    if (data.diagnose || data.cases) problems.push('되묻기는 원인 찾기나 여러 의뢰와 따로 써요.');
+    if (keys < 2 || !extra || !questions.some(q => q.kind === 'privacy')) problems.push('필요한 질문과 곁가지·개인정보 질문을 확인해요.');
+    if (!Number.isInteger(limit) || limit < keys || limit >= keys + extra) problems.push('질문 수 제한을 확인해요.');
+    if (new Set(questions.map(q => q.id)).size !== questions.length || questions.some(q => !q.text.trim() || !q.feedback.trim() ||
+      (q.kind === 'privacy' ? q.answer !== undefined : !q.answer?.trim()))) problems.push('질문과 대답을 확인해요.');
+  }
   if (data.examples) {
     const { cards, after } = data.examples;
     const good = cards.find(c => c.quality === 'good');

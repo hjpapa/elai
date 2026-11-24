@@ -1,5 +1,5 @@
 import type { Chapter, PromptData } from '../schema';
-import { readers, riddles } from './ch7More';
+import { readers, riddles, clarifyPicture } from './ch7More';
 import { imagePromptData } from './imagePromptData';
 
 const forestRobotRequest: PromptData = {
@@ -600,7 +600,8 @@ export const ch7: Chapter = {
             "coins": 8
           },
           "data": forestRobotRequest
-        }
+        },
+        clarifyPicture,
       ],
     },
     {
