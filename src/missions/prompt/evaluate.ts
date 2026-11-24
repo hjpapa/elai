@@ -3,10 +3,10 @@ import type { PromptCase, PromptCheck, PromptData, PromptFollowUp, PromptOption,
 import type { Stars } from '../core/types';
 
 /** 칸별로 고른 선택지 id(비우면 undefined) */
-export type PromptChoice = Partial<Record<PromptSlotId, string>>;
+export type PromptChoice = Partial<Record<PromptSlotId | 'example', string>>;
 
 export interface PromptIssue {
-  slot: PromptSlotId;
+  slot: PromptSlotId | 'example';
   kind: 'missing' | 'meh' | 'bad' | 'privacy';
   text: string;
 }
@@ -70,8 +70,17 @@ export function evaluatePrompt(data: PromptData, choice: PromptChoice): PromptOu
     lines = (easy ? task.body : task.hardBody) ?? task.body ?? [];
   } else lines = task.body ?? [];
 
+  const example = data.examples?.cards.find(card => card.id === choice.example);
+  if (data.examples) {
+    if (example && task?.quality === 'good') {
+      lines = example.lines;
+      hard = false;
+    }
+    if (!example) issues.push({ slot: 'example', kind: 'missing', text: data.examples.missing });
+    else if (example.quality !== 'good') issues.push({ slot: 'example', kind: example.quality, text: example.feedback ?? '' });
+  }
   const imageMatches = !data.image || (data.slots.every(slot => pick(slot.id)?.quality === 'good' && data.image?.layers.some(layer => layer.slot === slot.id && layer.option === choice[slot.id])) && composePromptImage(data, choice)?.some(row => row.some(Boolean)) === true);
-  const success = imageMatches && !privacy && task?.quality === 'good' && score >= 6;
+  const success = (!data.examples || example?.quality === 'good') && imageMatches && !privacy && task?.quality === 'good' && score >= 6;
   const stars: Stars = !success ? 0 : score === 8 ? 3 : score >= 7 ? 2 : 1;
   return { opening, lines, render: format?.render ?? 'paragraph', issues, score, privacy, hard, success, stars };
 }
@@ -102,7 +111,7 @@ function caseProblems(data: PromptData): string[] {
   const rule = data.cases;
   if (!rule) return [];
   const errors: string[] = [];
-  if (data.criteria || data.diagnose || data.image) errors.push('여러 의뢰는 다른 활동과 따로 써요.');
+  if (data.criteria || data.diagnose || data.image || data.examples) errors.push('여러 의뢰는 다른 활동과 따로 써요.');
   if (rule.list.length < (rule.mode === 'each' ? 2 : 3)) errors.push('비교할 의뢰가 부족해요.');
   if (new Set(rule.list.map(c => c.id)).size !== rule.list.length) errors.push('의뢰 id가 겹쳐요.');
   for (const c of rule.list) {
@@ -219,6 +228,15 @@ export function promptProblems(data: PromptData): string[] {
     if (!slot.options.some(o => o.quality === 'good')) problems.push(`${slot.label}: good 선택지가 없어요.`);
   }
   const best = goodChoice(data);
+  if (data.examples) {
+    const { cards, after } = data.examples;
+    const good = cards.find(c => c.quality === 'good');
+    if (data.diagnose) problems.push('예시와 원인 찾기는 따로 써요.');
+    if (cards.length < 3 || !good || cards.filter(c => c.quality !== 'good').length < 2) problems.push('바른 예시와 서로 다른 함정 두 장이 필요해요.');
+    if (new Set(cards.map(c => c.id)).size !== cards.length || cards.some(c => !c.text.trim() || !c.lines.length || c.lines.some(l => !l.trim()) || (c.quality !== 'good' && !c.feedback?.trim()))) problems.push('예시 카드 글과 설명을 확인해요.');
+    if (!after.q.trim() || after.choices.length < 2 || !Number.isInteger(after.answer) || !after.choices[after.answer]?.trim()) problems.push('예시를 비교할 질문이 필요해요.');
+    if (good && evaluatePrompt(data, { ...best, example: good.id }).stars !== 3) problems.push('바른 예시로 별 세 개를 받을 수 있어야 해요.');
+  }
   const cards = data.criteria?.cards;
   if (cards) {
     const wanted = cards.filter(c => c.wanted);

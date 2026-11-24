@@ -192,7 +192,16 @@ export interface PromptCase {
   patch: Partial<Record<PromptSlotId, Record<string, PromptOptionPatch>>>;
 }
 
+export interface PromptExampleCard {
+  id: string;
+  text: string;
+  quality: PromptQuality;
+  lines: string[];
+  feedback?: string;
+}
+
 export interface PromptData {
+  examples?: { label: string; question: string; missing: string; cards: PromptExampleCard[]; after: { q: string; choices: string[]; answer: number } };
   cases?: { mode: 'each' | 'shared'; list: PromptCase[]; question?: { q: string; choices: string[]; answer: number } };
   initialChoice?: Partial<Record<PromptSlotId, string>>;
   image?: { width: number; height: number; palette: Record<string, string>; layers: { slot: PromptSlotId; option: string; rows: string[] }[] };

@@ -49,4 +49,42 @@ export const readers = extra('ch7-p2-x1', '같은 안내, 다른 독자', {
   explain: '같은 소식도 누가 어디서 읽을지\n생각하면 글투와 모양이 달라져요.',
 });
 
-export const moreMissions = [readers];
+export const riddles = extra('ch7-p2-x2', '예시를 보여 주며 부탁하기', {
+  client: '섬 신문 편집부', request: '숲·바다·동굴 친구를 하나씩 내요.\n문제 줄과 정답 줄을 나눠 줘요.',
+  fallback: { opening: '섬 신문 수수께끼예요.', body: ['어떤 문제를 낼까요?'] },
+  slots: [
+    slot('role', '누가 문제를 낼까요?', [
+      { id: 'editor', text: '신문 편집자처럼', quality: 'good', opening: '어떤 친구인지 맞혀 봐요.' },
+      { id: 'seller', text: '가게 상인처럼', quality: 'bad', opening: '오늘 물건을 소개해요.', feedback: '신문 독자에게 문제를 내요.' },
+    ]),
+    slot('task', '무엇을 만들까요?', [
+      { id: 'riddle', text: '친구 수수께끼를 내요', quality: 'good', body: ['숲에서 도토리를 모아요.'], hardBody: ['숲의 식량 수집 행동을 설명해요.'] },
+      { id: 'map', text: '섬 지도를 소개해요', quality: 'bad', body: ['섬 가운데에 마을이 있어요.'], feedback: '신문에는 수수께끼가 필요해요.' },
+    ]),
+    slot('how', '누가 읽을까요?', [
+      { id: 'easy', text: '친구들이 아는 말로', quality: 'good' },
+      { id: 'hard', text: '연구 기록의 낱말로', quality: 'bad', feedback: '친구들이 뜻을 아는 말로 써요.' },
+    ]),
+    slot('format', '두 줄을 어떻게 볼까요?', [
+      { id: 'list', text: '줄마다 나눠서', quality: 'good', render: 'list' },
+      { id: 'paragraph', text: '한 문단에 이어서', quality: 'bad', render: 'paragraph', feedback: '문제와 정답을 따로 읽게 해요.' },
+    ]),
+  ],
+  examples: { label: '예시 붙이기', question: '어느 예시를 보여 줄까요?', missing: '따라 쓸 수수께끼 예시를 붙여요.',
+    cards: [
+      { id: 'gills', text: '문제: 아가미로 숨 쉬는 고래?\n정답: 흰긴수염고래', quality: 'bad',
+        lines: ['숲 문제: 도토리를 모아요.', '정답: 다람쥐', '바다 문제: 아가미로 숨 쉬는 고래예요.', '정답: 혹등고래', '동굴 문제: 날개가 달린 포유류예요.', '정답: 박쥐'],
+        feedback: '고래는 폐로 숨을 쉬어요.\n예시의 아가미 설명이 틀렸어요.' },
+      { id: 'balanced', text: '문제: 도토리·숨구멍·날갯짓\n정답: 다람쥐·고래·박쥐', quality: 'good',
+        lines: ['숲 문제: 도토리를 모아요.', '정답: 다람쥐', '바다 문제: 등 위 숨구멍으로 숨 쉬어요.', '정답: 고래', '동굴 문제: 날개가 달린 포유류예요.', '정답: 박쥐'] },
+      { id: 'noAnswer', text: '문제: 숲에서 도토리를 모아요.\n문제: 동굴에서 거꾸로 쉬어요.', quality: 'bad',
+        lines: ['숲 문제: 도토리를 모아요.', '바다 문제: 등 위로 숨을 쉬어요.', '동굴 문제: 날개가 달린 포유류예요.'],
+        feedback: '문제만 있고 정답 줄이 없어요.\n독자는 어디서 답을 확인할까요?' },
+      { id: 'sea', text: '문제: 집게발·먹물·숨구멍\n정답: 게·문어·고래', quality: 'bad',
+        lines: ['바다 문제: 집게발이 있어요.', '정답: 게', '바다 문제: 먹물을 뿜어요.', '정답: 문어', '바다 문제: 등 위로 숨을 쉬어요.', '정답: 고래'],
+        feedback: '모두 바다에 사는 친구예요.\n숲과 동굴 친구도 부탁했어요.' },
+    ], after: { q: '틀린 예시를 붙이자 젠도 틀렸어요. 왜 그럴까요?', choices: ['같은 낱말을 두 번 써서요', '문제와 답의 길이가 달라서요', '보여 준 예시를 닮게 답해서요'], answer: 2 } },
+  explain: '5장에서 예시로 배운 것처럼\n보여 준 예시가 답에 영향을 줘요.',
+});
+
+export const moreMissions = [readers, riddles];

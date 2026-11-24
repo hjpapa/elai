@@ -57,6 +57,9 @@ export class PromptMission implements MissionEngine {
 
   private readonly criteriaEl = h('div');
   private readonly slotsEl = h('div');
+  private readonly afterEl = h('div');
+  private afterAnswer?: number;
+  private afterReady = false;
   private readonly predictEl = h('div');
   private readonly out = h('div', { class: 'zen-out' });
   private readonly checkEl = h('div');
@@ -113,6 +116,7 @@ export class PromptMission implements MissionEngine {
           this.out,
           this.checkEl,
           this.feedback,
+          this.afterEl,
           h('div', { class: 'row end', style: 'margin-top:8px' }, this.done),
         ),
       ),
@@ -151,6 +155,7 @@ export class PromptMission implements MissionEngine {
                 'aria-pressed': on ? 'true' : 'false',
                 onclick: () => {
                   // 같은 칩을 다시 누르면 칸을 비워요.
+                  this.invalidateAfter();
                   this.choice[slot.id] = on ? undefined : opt.id;
                   this.ctx.sfx('click');
                   this.renderSlots();
@@ -164,6 +169,41 @@ export class PromptMission implements MissionEngine {
           h('div', { class: 'order-slot' }, h('span', { class: 'lbl' }, slot.label), h('span', { class: 'q' }, slot.question), row),
         );
       }
+      const examples = this.data.examples;
+      if (examples) {
+        const row = h('div', { class: 'row' });
+        for (const card of examples.cards) {
+          const on = this.choice.example === card.id;
+          row.append(h('button', { class: on ? 'chip on' : 'chip', 'aria-label': examples.label + ': ' + card.text, 'aria-pressed': String(on),
+            onclick: () => {
+              this.invalidateAfter();
+              this.choice.example = on ? undefined : card.id;
+              this.renderSlots();
+            } }, ...lines(card.text)));
+        }
+        this.slotsEl.append(h('div', { class: 'order-slot' }, h('b', {}, examples.label), h('p', {}, examples.question), row));
+      }
+    });
+  }
+
+  private invalidateAfter(): void {
+    if (!this.data.examples) return;
+    this.afterAnswer = undefined;
+    this.afterReady = false;
+    this.done.hidden = true;
+    clear(this.afterEl);
+  }
+
+  private renderAfter(): void {
+    const q = this.data.examples?.after;
+    if (!q) return;
+    keepFocus(this.afterEl, () => {
+      clear(this.afterEl);
+      this.afterEl.append(h('p', {}, q.q));
+      q.choices.forEach((text, i) => this.afterEl.append(h('button', { class: 'choice', 'aria-label': text, 'aria-pressed': String(this.afterAnswer === i),
+        onclick: () => { this.afterAnswer = i; this.renderAfter(); } }, text)));
+      if (this.afterAnswer !== undefined && this.afterAnswer !== q.answer) this.afterEl.append(h('p', { role: 'status' }, '예시와 젠의 답에서 닮은 곳을 찾아요.'));
+      this.done.hidden = !this.afterReady || this.afterAnswer !== q.answer;
     });
   }
 
@@ -288,6 +328,7 @@ export class PromptMission implements MissionEngine {
         return;
       }
     }
+    this.invalidateAfter();
     this.attempts++;
     this.ask.disabled = true;
     clear(this.out);
@@ -317,7 +358,7 @@ export class PromptMission implements MissionEngine {
     clear(this.feedback);
     const list = h('ul', { class: 'issues' });
     for (const i of o.issues) {
-      list.append(h('li', { class: i.kind === 'privacy' ? 'privacy' : '' }, h('b', {}, this.data.image ? this.data.slots.find(slot => slot.id === i.slot)?.label ?? SLOT_NAME[i.slot] : SLOT_NAME[i.slot]), ...lines(i.text)));
+      list.append(h('li', { class: i.kind === 'privacy' ? 'privacy' : '' }, h('b', {}, i.slot === 'example' ? this.data.examples?.label : this.data.slots.find(slot => slot.id === i.slot)?.label ?? SLOT_NAME[i.slot]), ...lines(i.text)));
     }
     if (o.success && !criteriaMet) {
       this.ctx.sfx('fail');
@@ -340,5 +381,9 @@ export class PromptMission implements MissionEngine {
     }
     if (this.best > 0) this.done.hidden = false;
     if (o.issues.length) this.feedback.append(list);
+    if (this.data.examples) {
+      this.afterReady = o.success && criteriaMet;
+      this.renderAfter();
+    }
   }
 }
