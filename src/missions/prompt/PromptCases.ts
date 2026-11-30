@@ -31,7 +31,9 @@ export class PromptCases implements MissionEngine {
     const box = h('section', { class: 'zen-out' }, h('b', {}, c.label + ' · 젠의 답'));
     if (!outcome) return box;
     box.append(renderOutput(outcome), h('p', { role: 'status' }, outcome.success ? '○ 의뢰에 맞아요.' : '× 의뢰문과 칩을 비교해요.'));
-    for (const issue of outcome.issues) box.append(h('p', {}, ...lines(issue.text)));
+    // 다른 주문서 화면처럼 어느 칸의 설명인지 칸 이름을 붙여요.
+    if (outcome.issues.length) box.append(h('ul', { class: 'issues' }, ...outcome.issues.map(issue => h('li', {},
+      h('b', {}, this.data.slots.find(slot => slot.id === issue.slot)?.label ?? ''), ...lines(issue.text)))));
     return box;
   }
 
@@ -77,6 +79,8 @@ export class PromptCases implements MissionEngine {
       this.attempts++;
       if (each) this.results[c.id] = evaluatePrompt(caseData(this.data, c), order);
       else this.results = evaluateCases(this.data, order).results;
+      const shown = each ? [this.results[c.id]] : Object.values(this.results);
+      this.ctx.sfx(shown.every(o => o?.success) ? 'success' : 'fail');
       this.draw();
     } }, ask));
     for (const item of each ? [c] : this.rule.list) if (this.results[item.id]) root.append(this.result(item));

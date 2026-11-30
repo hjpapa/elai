@@ -34,7 +34,9 @@ export class PromptClarify {
       h('p', {}, '물은 질문 ' + state.asked.length + '/' + rule.limit));
     const row = h('div', { class: 'row' });
     for (const q of rule.questions) {
-      row.append(h('button', { class: 'chip', 'aria-label': q.text,
+      // 이미 물은 질문은 켜진 칩으로 보여 줘요(개인정보 질문은 물어지지 않아서 켜지지 않아요).
+      const asked = state.asked.includes(q);
+      row.append(h('button', { class: asked ? 'chip on' : 'chip', 'aria-label': q.text, 'aria-pressed': String(asked),
         disabled: this.picked.includes(q.id) || (q.kind !== 'privacy' && state.full),
         onclick: () => {
           this.picked.push(q.id);

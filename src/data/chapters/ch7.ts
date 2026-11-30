@@ -525,7 +525,7 @@ export const ch7: Chapter = {
         "how": "long",
         "format": "paragraph"
       },
-      "hint": "낱말을 동생이 알아들을까요?\n약속 셋이 따로 보이나요?",
+      "hint": "어린 친구가 낱말을 알아들을까요?\n약속 셋이 따로 보이나요?",
       "followUps": [
         {
           "id": "again",
@@ -554,12 +554,12 @@ export const ch7: Chapter = {
         },
         {
           "id": "words",
-          "text": "동생이 아는 쉬운 말로 바꿔 줘요.",
+          "text": "어린 친구도 아는 쉬운 말로 바꿔 줘요.",
           "change": {
             "how": "easy"
           },
           "specific": true,
-          "feedback": "어려운 낱말이 바뀌었어요.\n동생에게 읽어 줘 봐요."
+          "feedback": "어려운 낱말이 바뀌었어요.\n어린 친구도 읽을 수 있어요."
         },
         {
           "id": "better",
