@@ -1,3 +1,5 @@
+import { getMission } from '../src/data/chapters';
+import { hasSortReasons, misplacedCount, evaluateGroups } from '../src/missions/classify/evaluate';
 import { expect, it } from 'vitest';
 import { successMessage } from '../src/missions/prompt/PromptMission';
 
@@ -5,4 +7,20 @@ it('되묻기로 줄어든 별의 이유를 보여 주고 다른 성공 문구�
   expect(successMessage(3, '개인정보 질문')).toContain('별이 줄었어요.\n개인정보 질문');
   expect(successMessage(3)).toBe('완벽한 주문서예요! 의뢰인이 아주 좋아해요.');
   expect(successMessage(2)).toBe('의뢰는 해결했어요. 젠의 설명을 보고 더 고쳐 볼까요?');
+});
+
+it('비밀 금고는 미선택 카드도 세고 정답 뒤 즉시 완료해요', () => {
+  const m = getMission('ch8-p2-m1')!.mission;
+  if (m.kind !== 'classify' || !m.data) throw Error(m.id);
+  const d = m.data;
+  const selected = Object.fromEntries(d.cards.map(c => [c.id, c.group]));
+  expect(misplacedCount(d, {})).toBe(d.cards.length);
+  expect(evaluateGroups(d, selected)).toBe(true);
+  selected[d.cards[0].id] = 'other';
+  expect(misplacedCount(d, selected)).toBe(1);
+  expect(evaluateGroups(d, selected)).toBe(false);
+  expect(hasSortReasons(d)).toBe(false);
+  const cards = [{ ...d.cards[0], reason: '까닭이에요.' }];
+  expect(hasSortReasons({ ...d, cards })).toBe(true);
+  expect(hasSortReasons({ ...d, cards, mode: 'cluster' })).toBe(false);
 });

@@ -16,11 +16,19 @@ export function evaluateTree(data: ClassifyData, selected: string[]): { success:
   return { success: leaves.every(leaf => new Set(leaf.cards.map(c => c.group)).size === 1), leaves };
 }
 
+export function misplacedCount(data: ClassifyData, selected: Record<string, string>): number {
+  return data.cards.filter(card => selected[card.id] !== card.group).length;
+}
+
+export function hasSortReasons(data: ClassifyData): boolean {
+  return data.mode === 'sort' && data.cards.some(card => Boolean(card.reason));
+}
+
 /** 나누기는 이름표, 묶기는 이름표 없이 같은 특징의 묶음 구조를 확인해요. */
 export function evaluateGroups(data: ClassifyData, selected: Record<string, string>): boolean {
   const valid = new Set(data.groups.map(g => g.id));
   if (!data.cards.length || data.cards.some(c => !valid.has(selected[c.id]))) return false;
-  if (data.mode !== 'cluster') return data.cards.every(c => selected[c.id] === c.group);
+  if (data.mode !== 'cluster') return misplacedCount(data, selected) === 0;
   return data.cards.every(a => data.cards.every(b => (a.group === b.group) === (selected[a.id] === selected[b.id])));
 }
 
