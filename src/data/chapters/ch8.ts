@@ -1,4 +1,4 @@
-import { delegate } from './ch8More';
+import { delegate, portraits } from './ch8More';
 import type { Chapter } from '../schema';
 
 export const ch8: Chapter = {
@@ -272,7 +272,8 @@ export const ch8: Chapter = {
             "hint": "종류마다 같은 수로 정할까요?\n오늘의 명단부터 세어 봐요.",
             "explain": "무조건 같은 수로 맞추지 않아요.\n살펴볼 집단의 실제 구성을 봐요."
           }
-        }
+        },
+        portraits,
       ],
     },
     {

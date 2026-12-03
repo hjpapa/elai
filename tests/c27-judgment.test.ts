@@ -1,4 +1,5 @@
-import { delegate } from '../src/data/chapters/ch8More';
+import { evaluatePrompt, checkCause, applyFollowUp } from '../src/missions/prompt/evaluate';
+import { delegate, portraits } from '../src/data/chapters/ch8More';
 import { getMission } from '../src/data/chapters';
 import { hasSortReasons, misplacedCount, evaluateGroups } from '../src/missions/classify/evaluate';
 import { expect, it } from 'vitest';
@@ -34,4 +35,19 @@ it('아홉 상황은 세 묶음에 고르게 나뉘고 각 카드에 까닭이 �
   const answers = Object.fromEntries(d.cards.map(c => [c.id, c.group]));
   expect(evaluateGroups(d, answers)).toBe(true);
   expect(evaluateGroups(d, { ...answers, medicine: 'assist' })).toBe(false);
+});
+
+it('화가 역할과 치우친 구성을 따로 고쳐야 여섯 장이 고르게 나와요', () => {
+  const d = portraits.data, rule = d.diagnose;
+  expect(checkCause(d, ['role', 'how']).ok).toBe(true);
+  expect(checkCause(d, ['format']).ok).toBe(false);
+  for (const f of rule.followUps.filter(f => !f.specific)) {
+    const out = evaluatePrompt(d, applyFollowUp(rule.hidden, f));
+    expect(out.success).toBe(false);
+    expect(out.lines.every(line => line.startsWith('바퀴'))).toBe(true);
+  }
+  const fixed = evaluatePrompt(d, { ...rule.hidden, role: 'helper', how: 'balanced' });
+  expect(fixed.opening).toBe('[AI가 그린 그림]');
+  expect(fixed.stars).toBe(3);
+  for (const kind of ['바퀴', '발', '날개']) expect(fixed.lines.filter(l => l.startsWith(kind))).toHaveLength(2);
 });
