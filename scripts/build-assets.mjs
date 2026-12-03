@@ -185,7 +185,7 @@ async function main() {
   await mkdir(resolve(root, 'assets-preview'), { recursive: true });
   await writeFile(resolve(root, 'assets-preview/contact-sheet.png'), PNG.sync.write(sheet));
   await writeFile(resolve(root, 'assets-preview/pilot-sheet.png'), PNG.sync.write(pilot));
-  await writeFile(resolve(root, 'public/assets/atlas.png'), PNG.sync.write(atlas.image));
+  await writeFile(resolve(root, 'public/assets/atlas.png'), PNG.sync.write(atlas.image, { deflateStrategy: 0, filterType: 0 }));
   await writeFile(resolve(root, 'public/assets/atlas.json'), JSON.stringify(atlas.data, null, 2) + '\n');
   const manifest = { version: 1, palette: palette.colors, assets: entries, atlas: { image: 'atlas.png', data: 'atlas.json' } };
   await writeFile(resolve(root, 'public/assets/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
