@@ -25,6 +25,11 @@ function markButtons(label: string, value: boolean | undefined, set: (v: boolean
     h('button', { class: `chip ${value === false ? 'on' : ''}`, 'aria-label': `${label}: ${no}`, 'aria-pressed': String(value === false), onclick: () => set(false) }, '× ' + no));
 }
 
+export function successMessage(stars: Stars, reductionReason?: string): string {
+  if (reductionReason) return '그림은 의뢰에 맞아요. 별이 줄었어요.\n' + reductionReason;
+  return stars === 3 ? '완벽한 주문서예요! 의뢰인이 아주 좋아해요.' : '의뢰는 해결했어요. 젠의 설명을 보고 더 고쳐 볼까요?';
+}
+
 interface PendingAnswer {
   outcome: PromptOutcome;
   results: CriterionResult[];
@@ -373,8 +378,8 @@ export class PromptMission implements MissionEngine {
       this.ctx.sfx('success');
       if (this.attempts === 1 && o.stars === 3) this.firstTryPerfect = true;
       this.best = Math.max(this.best, o.stars) as Stars;
-      const msg = o.stars === 3 ? '완벽한 주문서예요! 의뢰인이 아주 좋아해요.' : '의뢰는 해결했어요. 젠의 설명을 보고 더 고쳐 볼까요?';
-      this.feedback.append(h('div', { class: 'robi-say good', style: 'margin-top:8px' }, msg));
+      const msg = successMessage(o.stars, this.clarify?.reductionReason(o.stars));
+      this.feedback.append(h('div', { class: 'robi-say good', style: 'margin-top:8px' }, ...lines(msg)));
     } else {
       this.ctx.sfx('fail');
       this.feedback.append(
