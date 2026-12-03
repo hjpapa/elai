@@ -20,6 +20,8 @@ export class PromptDiagnose implements MissionEngine {
   private found = false;
   private causeTries = 0;
   private fixes = 0;
+  /** 고쳐 묻기 중 막연한 말(과정 기록) */
+  private vague = 0;
   private hints = 0;
   private note = '';
   private log: string[] = [];
@@ -78,6 +80,7 @@ export class PromptDiagnose implements MissionEngine {
     if (this.busy || this.solved) return;
     this.busy = true;
     this.fixes++;
+    if (!f.specific) this.vague++;
     this.note = '';
     this.render(true);
     await sleep(600);
@@ -150,7 +153,8 @@ export class PromptDiagnose implements MissionEngine {
       if (d.explain) root.append(h('p', { class: 'muted' }, ...lines(d.explain)));
       root.append(h('div', { class: 'row end' }, h('button', { class: 'btn accent', 'aria-label': '완료하기', onclick: () => {
         const stars: Stars = this.causeTries <= 1 ? 3 : this.causeTries === 2 ? 2 : 1;
-        this.ctx.finish({ success: true, stars, attempts: this.causeTries + this.fixes, hints: this.hints });
+        this.ctx.finish({ success: true, stars, attempts: this.causeTries + this.fixes, hints: this.hints,
+          process: { kind: 'diagnose', causeTries: this.causeTries, fixes: this.fixes, vague: this.vague } });
       } }, '완료하기')));
     }
     if (focus) [...root.querySelectorAll<HTMLElement>('[aria-label]')].find((el) => el.getAttribute('aria-label') === focus)?.focus();

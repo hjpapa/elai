@@ -119,7 +119,13 @@ table.t-table {
 .t-table small {
   color: var(--muted);
 }
+/* 생각 과정 줄(시도·힌트 아래) */
+.t-table .t-process {
+  display: block;
+  color: var(--text);
+}
 .t-table .trying {
+  display: block;
   color: var(--orange);
 }
 .t-legend {

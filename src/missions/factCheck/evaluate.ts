@@ -31,15 +31,33 @@ export function evaluateFactCheck(
   if (readSources.some(id => !sources.has(id))) return false;
   if (!validAsks(data)) return false;
   if (data.compare && compareAnswer !== data.compare.answer) return false;
-  const readAll = data.sources.every(source => readSources.includes(source.id));
-  return data.claims.every(claim => {
-    const answer = answers[claim.id];
-    const grounded = claim.source === NO_SOURCE
-      ? answer?.source === NO_SOURCE && readAll
-      : sources.has(claim.source) && answer?.source === claim.source && readSources.includes(claim.source);
-    return !!answer && Number.isInteger(claim.answer) && claim.answer >= 0 && claim.answer < claim.choices.length
-      && Number.isInteger(answer.choice) && answer.choice === claim.answer && grounded;
-  });
+  return data.claims.every(claim => claimRight(data, claim, answers[claim.id], readSources));
+}
+
+type Claim = FactCheckData['claims'][number];
+
+/** 문장 하나: 판단이 맞고, 근거 자료를 열어 보고 맞게 골랐는지(자료에 없는 말은 자료를 모두 읽은 뒤에만 맞아요) */
+export function claimRight(data: FactCheckData, claim: Claim, answer: FactCheckAnswer | undefined, readSources: readonly string[]): boolean {
+  const grounded = claim.source === NO_SOURCE
+    ? answer?.source === NO_SOURCE && data.sources.every(source => readSources.includes(source.id))
+    : data.sources.some(source => source.id === claim.source) && answer?.source === claim.source && readSources.includes(claim.source);
+  return !!answer && Number.isInteger(claim.answer) && claim.answer >= 0 && claim.answer < claim.choices.length
+    && Number.isInteger(answer.choice) && answer.choice === claim.answer && grounded;
+}
+
+/**
+ * 과정 기록: 판단과 근거를 모두 고른 문장이 처음 확인할 때 맞았는지 알려 줘요(문장마다 한 번만 세요).
+ * 아직 다 고르지 않은 문장은 세지 않고 다음 확인으로 넘겨요.
+ */
+export function newlyAnswered(
+  data: FactCheckData,
+  answers: Record<string, FactCheckAnswer>,
+  readSources: readonly string[],
+  counted: ReadonlySet<string>,
+): { id: string; right: boolean; unsupported: boolean }[] {
+  return data.claims
+    .filter(claim => !counted.has(claim.id) && (answers[claim.id]?.choice ?? -1) >= 0 && !!answers[claim.id]?.source)
+    .map(claim => ({ id: claim.id, right: claimRight(data, claim, answers[claim.id], readSources), unsupported: claim.source === NO_SOURCE }));
 }
 
 function validQuestion(q: { q: string; choices: string[]; answer: number } | undefined): boolean {

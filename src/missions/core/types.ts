@@ -2,7 +2,7 @@
  * 미션 엔진 인터페이스 — 계약 파일.
  * 새 미션 유형(classify, train 등)은 이 인터페이스를 구현해서 missions/<유형>/ 폴더에 만들어요.
  */
-import type { Mission, MissionKind } from '../../data/schema';
+import type { Mission, MissionKind, MissionProcess } from '../../data/schema';
 
 export type Stars = 0 | 1 | 2 | 3;
 
@@ -15,6 +15,8 @@ export interface MissionResult {
   hints: number;
   /** 보너스 배지 등 특별 결과 */
   bonus?: string;
+  /** 생각 과정 기록(교사 페이지). 처음 끝낸 판만 저장해요. */
+  process?: MissionProcess;
 }
 
 export type SfxName =

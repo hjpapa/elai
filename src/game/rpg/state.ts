@@ -7,6 +7,7 @@ import { MOBS } from '../../data/rpg/mobs';
 import type { Observation } from '../battle/sim';
 import { levelForXp } from '../../data/rpg/levels';
 import type { ClassificationModel, Condition, EquipSlot, MissionRecord, Reward, SaveData, Stats } from '../../data/schema';
+import { cleanProcess } from '../../missions/core/process';
 import type { MissionResult } from '../../missions/core/types';
 import { derivedStats, helpers, programSlots } from './stats';
 
@@ -88,6 +89,7 @@ export class GameState {
     data.classificationModel = this.cleanClassificationModel(data.classificationModel);
     data.mazeWorks = cleanMazeWorks(data.mazeWorks);
     data.minigames = cleanMinigames(data.minigames);
+    data.process = cleanProcess(data.process);
     const saved = data.observations ?? {};
     data.observations = {};
     for (const [id, rows] of Object.entries(saved)) {
@@ -326,6 +328,10 @@ export class GameState {
       at: result.success && !prev?.done ? new Date().toISOString() : prev?.at,
     };
     this.data.missions[id] = rec;
+    // 생각 과정은 처음 끝낸 판만 남겨요(다시 해서 좋아진 기록으로 덮지 않아요).
+    if (result.success && result.process && !this.data.process?.[id]) {
+      (this.data.process ??= {})[id] = { ...result.process, at: new Date().toISOString(), ...(prev?.done ? { replay: true as const } : {}) };
+    }
     this.emit({ type: 'mission', id, record: rec });
     this.changed();
     return rec;

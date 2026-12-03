@@ -4,10 +4,12 @@ import { allMissions } from '../data/chapters';
 import { CHAPTERS } from '../data/chapters';
 import { MAPS } from '../data/maps';
 import { classPath, currentChapter, startsDirectly } from '../game/rpg/unlock';
+import { cleanProcess } from '../missions/core/process';
 import { friendlyError, getSupabase } from '../services/supabase';
 import { append, clear, h } from '../ui/dom';
 import { lessonCard } from './lessons';
 import { MINIGAME_CSV_HEADER, minigameCsvCells, minigameTable } from './minigames';
+import { processCsvCells, progressCell, recordsProcess, type ProgressCell } from './process';
 
 interface ClassRow {
   id: string;
@@ -25,6 +27,8 @@ root.append(wrap);
 const MISSIONS = allMissions().filter((e) => e.mission.data !== undefined);
 /** 별 합계에 넣는 필수 미션(더 해 보기 미션은 표에만 보여요) */
 const REQUIRED_MISSIONS = MISSIONS.filter((e) => !e.mission.optional);
+/** 생각 과정 기록이 생기는 미션(CSV 열) */
+const PROCESS_MISSIONS = MISSIONS.filter((e) => recordsProcess(e.mission));
 
 function head(email?: string): HTMLElement {
   return h(
@@ -115,14 +119,16 @@ async function renderClass(c: ClassRow): Promise<void> {
   const [{ data: prog }, { data: saves }] = ids.length
     ? await Promise.all([
         sb!.from('elai_progress').select('student_id,mission_id,stars,attempts,hints_used,completed_at').in('student_id', ids),
-        sb!.from('elai_saves').select('student_id,updated_at,level:data->level,location:data->location,minigames:data->minigames').in('student_id', ids),
+        sb!.from('elai_saves').select('student_id,updated_at,level:data->level,location:data->location,minigames:data->minigames,process:data->process').in('student_id', ids),
       ])
     : [{ data: [] }, { data: [] }];
-  const progress = new Map<string, { stars: number; attempts: number; hints_used: number; completed_at: string | null }>();
-  for (const p of (prog ?? []) as { student_id: string; mission_id: string; stars: number; attempts: number; hints_used: number; completed_at: string | null }[]) {
+  const progress = new Map<string, ProgressCell>();
+  for (const p of (prog ?? []) as (ProgressCell & { student_id: string; mission_id: string })[]) {
     progress.set(`${p.student_id}/${p.mission_id}`, p);
   }
-  const saveOf = new Map(((saves ?? []) as { student_id: string; updated_at: string; level: number; location?: { map?: string } | null; minigames?: unknown }[]).map((x) => [x.student_id, x]));
+  const saveOf = new Map(((saves ?? []) as { student_id: string; updated_at: string; level: number; location?: { map?: string } | null; minigames?: unknown; process?: unknown }[]).map((x) => [x.student_id, x]));
+  /** 학생 기기에서 올라온 생각 과정 기록(모양이 맞는 것만) */
+  const processOf = new Map(students.map((st) => [st.id, cleanProcess(saveOf.get(st.id)?.process)]));
   /** 학생이 저장한 위치의 장(게임 목표 안내와 같은 규칙으로 "지금" 장을 정해요) */
   const hereOf = (sid: string) => MAPS[saveOf.get(sid)?.location?.map ?? '']?.chapter;
 
@@ -225,17 +231,7 @@ async function renderClass(c: ClassRow): Promise<void> {
     );
     const tbody = h('tbody');
     for (const st of students) {
-      const cells = cols.map((m) => {
-        const p = progress.get(`${st.id}/${m.mission.id}`);
-        if (!p) return h('td', {}, '·');
-        const stars = '★'.repeat(p.stars) + '☆'.repeat(3 - p.stars);
-        return h(
-          'td',
-          { title: `시도 ${p.attempts}번 · 힌트 ${p.hints_used}번` },
-          p.completed_at ? h('span', { class: 'stars' }, stars) : h('span', { class: 'trying' }, '도전 중'),
-          h('small', {}, `시도 ${p.attempts}·힌트 ${p.hints_used}`),
-        );
-      });
+      const cells = cols.map((m) => progressCell(progress.get(`${st.id}/${m.mission.id}`), processOf.get(st.id)?.[m.mission.id]));
       const now = nowOf.get(st.id)!;
       tbody.append(
         h('tr', {}, h('td', {}, st.nickname), h('td', {}, String(saveOf.get(st.id)?.level ?? 1)), h('td', { title: now.title }, `${now.index}장`), h('td', {}, String(totalOf(st.id))), ...cells, h('td', {}, resetButton(st))),
@@ -245,10 +241,17 @@ async function renderClass(c: ClassRow): Promise<void> {
     tableWrap.append(h('table', { class: 't-table' }, thead, tbody));
   }
 
-  const csv: string[][] = [['별명', 'Lv', '별 합계', ...MISSIONS.map((m) => m.mission.id), ...MINIGAME_CSV_HEADER]];
+  const csv: string[][] = [['별명', 'Lv', '별 합계', ...MISSIONS.map((m) => m.mission.id), ...MINIGAME_CSV_HEADER, ...PROCESS_MISSIONS.map((m) => `${m.mission.id} 과정`)]];
   for (const st of students) {
     const lv = String(saveOf.get(st.id)?.level ?? 1);
-    csv.push([st.nickname, lv, String(totalOf(st.id)), ...MISSIONS.map((m) => String(progress.get(`${st.id}/${m.mission.id}`)?.stars ?? '')), ...minigameCsvCells(saveOf.get(st.id)?.minigames)]);
+    csv.push([
+      st.nickname,
+      lv,
+      String(totalOf(st.id)),
+      ...MISSIONS.map((m) => String(progress.get(`${st.id}/${m.mission.id}`)?.stars ?? '')),
+      ...minigameCsvCells(saveOf.get(st.id)?.minigames),
+      ...processCsvCells(PROCESS_MISSIONS.map((m) => m.mission), processOf.get(st.id) ?? {}),
+    ]);
   }
   if (students.length) drawTable();
   const download = h('button', {
@@ -268,6 +271,7 @@ async function renderClass(c: ClassRow): Promise<void> {
       students.length ? tableWrap : h('p', { class: 'muted' }, '아직 들어온 학생이 없어요.'),
       h('p', { class: 't-legend' }, '장 단추의 숫자는 그 장을 하고 있는 학생 수예요. 지금 = 학생이 하고 있는 장 · 별 = 모든 장 필수 미션의 별 합계 · (선택) = 먼저 끝낸 학생이 하는 더 해 보기 미션.'),
       h('p', { class: 't-legend' }, '★ 별점(가장 좋은 기록) · 시도 = 실행·제출 횟수 · 힌트 = 힌트를 본 횟수. 결과보다 시도와 힌트의 변화를 보면 과정을 알 수 있어요.'),
+      h('p', { class: 't-legend' }, '생각 과정(7·8장 일부 미션, 처음 끝낸 판): 예상·판단 = 부탁 전 예상과 답을 보고 한 판단이 젠의 판정과 같은 조건 수(부탁마다 더해요) · 원인 N번 만에 = 문제 칸을 찾기까지 시도 · 첫 확인 = 문장마다 처음 낸 판단과 근거가 맞은 수. 칸에 마우스를 올리면 자세히 보여요. (다시) = 기록을 모으기 전에 끝내고 다시 한 판이에요.'),
     ),
   );
   if (students.length) {

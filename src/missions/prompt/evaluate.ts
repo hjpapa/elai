@@ -181,6 +181,11 @@ export function criteriaResults(data: PromptData, choice: PromptChoice, outcome:
   return (data.criteria?.cards ?? []).filter(card => card.wanted).map(card => ({ id: card.id, met: criterionMet(card.check, choice, outcome) }));
 }
 
+/** 학생의 ○·× 표시(부탁 전 예상, 답을 보고 한 확인)가 젠의 판정과 같은 기준 수 */
+export function markMatches(results: readonly CriterionResult[], marks: Readonly<Record<string, boolean | undefined>>): number {
+  return results.filter(r => marks[r.id] === r.met).length;
+}
+
 /** 학생이 고른 기준 카드를 의뢰문의 조건과 비교해요. */
 export function checkCriteriaPick(data: PromptData, picked: readonly string[]): { ok: boolean; wrong: string[]; missing: string[] } {
   const cards = data.criteria?.cards ?? [];

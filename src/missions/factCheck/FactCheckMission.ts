@@ -1,7 +1,8 @@
 import type { FactCheckData } from '../../data/schema';
 import { clear, h, lines } from '../../ui/dom';
+import { addTally, emptyTally } from '../core/process';
 import type { MissionContext, MissionEngine } from '../core/types';
-import { evaluateFactCheck, NO_SOURCE, type FactCheckAnswer } from './evaluate';
+import { evaluateFactCheck, newlyAnswered, NO_SOURCE, type FactCheckAnswer } from './evaluate';
 
 type Claim = FactCheckData['claims'][number];
 
@@ -19,6 +20,10 @@ export class FactCheckMission implements MissionEngine {
   private attempts = 0;
   private hints = 0;
   private message = '';
+  /* 과정 기록(교사 페이지): 문장마다 처음 확인할 때 맞았는지 */
+  private counted = new Set<string>();
+  private first = emptyTally();
+  private unsupported = emptyTally();
 
   mount(ctx: MissionContext): void {
     if (ctx.mission.kind !== 'factCheck' || !ctx.mission.data) return;
@@ -117,9 +122,15 @@ export class FactCheckMission implements MissionEngine {
 
   private verify(): void {
     this.attempts++;
+    for (const claim of newlyAnswered(this.data, this.answers, [...this.readSources], this.counted)) {
+      this.counted.add(claim.id);
+      addTally(this.first, claim.right ? 1 : 0, 1);
+      if (claim.unsupported) addTally(this.unsupported, claim.right ? 1 : 0, 1);
+    }
     if (evaluateFactCheck(this.data, this.answers, [...this.readSources], this.compareAnswer)) {
       this.ctx.sfx('success');
-      this.ctx.finish({ success: true, stars: this.attempts === 1 ? 3 : this.attempts <= 3 ? 2 : 1, attempts: this.attempts, hints: this.hints });
+      this.ctx.finish({ success: true, stars: this.attempts === 1 ? 3 : this.attempts <= 3 ? 2 : 1, attempts: this.attempts, hints: this.hints,
+        process: { kind: 'factCheck', checks: this.attempts, first: { ...this.first }, unsupported: { ...this.unsupported } } });
       return;
     }
     this.ctx.sfx('fail');

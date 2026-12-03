@@ -2,8 +2,9 @@ import { NPCS } from '../../data/npcs';
 import type { PromptCriterion, PromptData, PromptSlotId } from '../../data/schema';
 import { clear, h, lines, sleep } from '../../ui/dom';
 import { pxImg } from '../../ui/icons';
+import { addTally, emptyTally } from '../core/process';
 import type { MissionContext, MissionEngine, Stars } from '../core/types';
-import { checkCriteriaPick, criteriaResults, evaluatePrompt, type CriterionResult, type PromptChoice, type PromptOutcome } from './evaluate';
+import { checkCriteriaPick, criteriaResults, evaluatePrompt, markMatches, type CriterionResult, type PromptChoice, type PromptOutcome } from './evaluate';
 import { PromptClarify } from './PromptClarify';
 import { PromptCases } from './PromptCases';
 import { PromptDiagnose } from './PromptDiagnose';
@@ -56,6 +57,10 @@ export class PromptMission implements MissionEngine {
   private self: Record<string, boolean | undefined> = {};
   private judged = false;
   private pending: PendingAnswer | null = null;
+  /* 과정 기록(교사 페이지): 조건 고르기 시도, 부탁마다 예상·확인이 판정과 같은 수 */
+  private pickTries = 0;
+  private predicted = emptyTally();
+  private checked = emptyTally();
 
   private readonly criteriaEl = h('div');
   private readonly slotsEl = h('div');
@@ -94,6 +99,9 @@ export class PromptMission implements MissionEngine {
         attempts: this.attempts,
         hints: 0,
         bonus: this.firstTryPerfect && (!this.clarify || this.clarify.stars(this.best) === 3) ? '한 번에 성공! 주문서 장인' : undefined,
+        process: this.cards.length
+          ? { kind: 'criteria', pickTries: this.pickTries, asks: this.attempts, predicted: { ...this.predicted }, checked: { ...this.checked } }
+          : undefined,
       }),
     );
     clear(this.out);
@@ -238,6 +246,7 @@ export class PromptMission implements MissionEngine {
   }
 
   private confirmCriteria(): void {
+    this.pickTries++;
     const r = checkCriteriaPick(this.data, [...this.picked]);
     if (r.ok) {
       this.criteriaSet = true;
@@ -277,8 +286,8 @@ export class PromptMission implements MissionEngine {
       const box = h('div', { class: 'order-slot check' }, h('span', { class: 'lbl' }, '답 확인하기'),
         h('span', { class: 'q' }, this.judged ? '내 판단과 젠의 판정을 비교해요.' : '답을 읽고 조건을 지켰는지 표시해요.'));
       if (this.judged) {
-        const same = this.wanted.filter((c) => this.self[c.id] === p.results.find((r) => r.id === c.id)?.met).length;
-        const guessed = this.wanted.filter((c) => p.predicted[c.id] === p.results.find((r) => r.id === c.id)?.met).length;
+        const same = markMatches(p.results, this.self);
+        const guessed = markMatches(p.results, p.predicted);
         box.append(h('p', {}, `내 판단이 맞은 조건 ${same}/${this.wanted.length} · 예상이 맞은 조건 ${guessed}/${this.wanted.length}`));
       }
       for (const card of this.wanted) {
@@ -309,6 +318,8 @@ export class PromptMission implements MissionEngine {
       this.renderCheck('조건마다 지켰는지 표시해요.');
       return;
     }
+    addTally(this.predicted, markMatches(p.results, p.predicted), p.results.length);
+    addTally(this.checked, markMatches(p.results, this.self), p.results.length);
     this.judged = true;
     this.predict = {};
     this.renderCheck();

@@ -599,6 +599,23 @@ export interface MissionRecord {
   done: boolean;
   at?: string;
 }
+/** 맞은 수 / 센 수 */
+export interface Tally {
+  right: number;
+  total: number;
+}
+/**
+ * 생각 과정 기록(교사 페이지): 미션 엔진이 끝날 때 숫자로만 남겨요.
+ * - criteria(기준표): 조건 고르기 시도, 부탁 횟수, 부탁 전 예상과 젠의 판정이 같은 조건, 학생 확인과 판정이 같은 조건(부탁마다 더해요)
+ * - diagnose(원인 찾기): 문제 칸을 찾기까지 시도, 고쳐 묻기 횟수, 그중 막연한 말
+ * - factCheck(사실 확인): 확인 횟수, 문장마다 처음 낸 판단과 근거가 맞은 수, 그중 자료에 없는 말
+ */
+export type MissionProcess =
+  | { kind: 'criteria'; pickTries: number; asks: number; predicted: Tally; checked: Tally }
+  | { kind: 'diagnose'; causeTries: number; fixes: number; vague: number }
+  | { kind: 'factCheck'; checks: number; first: Tally; unsupported: Tally };
+/** 저장한 과정 기록: 미션마다 처음 끝낸 판 하나예요. replay는 기록을 모으기 전에 끝낸 미션을 다시 한 판이에요. */
+export type ProcessRecord = MissionProcess & { at: string; replay?: true };
 export interface SaveData {
   version: 1;
   classificationModel?: ClassificationModel;
@@ -625,6 +642,8 @@ export interface SaveData {
   mazeWorks?: Record<string, string>;
   /** 미니게임 판별 가장 좋은 별(예: { claw: { r1: 3 } }). 뽑은 인형은 플래그 doll:<id>예요. */
   minigames?: Record<string, Record<string, number>>;
+  /** 미션별 생각 과정 기록(처음 끝낸 판, 교사 페이지가 읽어요) */
+  process?: Record<string, ProcessRecord>;
   updatedAt: string;
 }
 
