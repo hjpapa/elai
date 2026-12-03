@@ -26,6 +26,15 @@ export class PromptClarify {
     return clarifyStars(order, this.usedExtra, state.privacy, this.reset);
   }
 
+  reductionReason(order: Stars): string | undefined {
+    if (this.stars(order) >= order) return undefined;
+    const reasons: string[] = [];
+    if (clarifyState(this.data, this.picked).privacy) reasons.push('개인정보 질문');
+    if (this.usedExtra) reasons.push('곁가지 질문');
+    if (this.reset) reasons.push('다시 묻기');
+    return reasons.join('·');
+  }
+
   private draw(): void {
     const rule = this.data.clarify!;
     const state = clarifyState(this.data, this.picked);

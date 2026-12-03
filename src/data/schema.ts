@@ -249,7 +249,7 @@ export interface ClassifyData {
   initialCounts?: Record<string, number>;
   mode: 'tree' | 'sort' | 'cluster' | 'table' | 'binary' | 'pixels' | 'search' | 'balance';
   intro: string;
-  cards: { id: string; label: string; group: string; features: string[] }[];
+  cards: { id: string; label: string; group: string; features: string[]; /** 나누기 성공 뒤 보는 까닭 */ reason?: string }[];
   groups: { id: string; label: string }[];
   questions?: { id: string; label: string; feature: string }[];
   maxQuestions?: number;

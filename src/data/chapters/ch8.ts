@@ -1,3 +1,4 @@
+import { delegate, portraits, newsletter } from './ch8More';
 import type { Chapter } from '../schema';
 
 export const ch8: Chapter = {
@@ -271,7 +272,8 @@ export const ch8: Chapter = {
             "hint": "종류마다 같은 수로 정할까요?\n오늘의 명단부터 세어 봐요.",
             "explain": "무조건 같은 수로 맞추지 않아요.\n살펴볼 집단의 실제 구성을 봐요."
           }
-        }
+        },
+        portraits,
       ],
     },
     {
@@ -398,8 +400,9 @@ export const ch8: Chapter = {
         }
       ]
     }
-  }
-],
+  },
+        delegate,
+      ],
     },
     {
       id: 'ch8-p3',
@@ -545,7 +548,8 @@ export const ch8: Chapter = {
             "hint": "작업 일지에는 고친 수가 있어요.\n그림은 제작 기록을 읽어 봐요.",
             "explain": "소문을 곧바로 옮기기 전에\n그 일을 기록한 자료를 확인해요."
           }
-        }
+        },
+        newsletter,
       ],
     },
     {

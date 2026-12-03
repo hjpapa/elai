@@ -31,7 +31,21 @@ export class BootScene extends Phaser.Scene {
           for (const spec of ASSETS) {
             if (!atlas?.has(spec.key) || this.textures.exists(spec.key)) continue;
             const d = density.get(spec.key) ?? 1;
-            this.textures.addSpriteSheetFromAtlas(spec.key, { atlas: ATLAS_KEY, frame: spec.key, frameWidth: spec.w * d, frameHeight: spec.h * d });
+            // 전체 아틀라스를 키마다 GPU에 올리면 작은 기기에서 제목 화면이 늦어져요.
+            const frame = atlas.get(spec.key);
+            const image = frame.source.image;
+            if (!(image instanceof HTMLImageElement || image instanceof HTMLCanvasElement)) continue;
+            const strip = document.createElement('canvas');
+            strip.width = frame.cutWidth;
+            strip.height = frame.cutHeight;
+            const context = strip.getContext('2d');
+            if (!context) continue;
+            context.drawImage(image, frame.cutX, frame.cutY, strip.width, strip.height,
+              0, 0, strip.width, strip.height);
+            const texture = this.textures.addCanvas(spec.key, strip);
+            if (!texture) continue;
+            const width = spec.w * d, height = spec.h * d;
+            for (let i = 0; i < spec.frames; i++) texture.add(i, 0, i * width, 0, width, height);
             setDensity(spec.key, d);
           }
           this.finish();
