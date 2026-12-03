@@ -49,6 +49,8 @@ import { clear, h } from '../../ui/dom';
 import { isTouchFirst, touchControls, type TouchControls } from '../../ui/touchControls';
 
 export interface WorldData {
+  /** 코드 입장 RPC가 방금 열린 장을 반환한 첫 장면이에요. */
+  hasFreshUnlocks?: boolean;
   map?: string;
   at?: Point;
 }
@@ -303,7 +305,7 @@ export class WorldScene extends Phaser.Scene {
     });
     // 마을에 올 때마다 선생님이 연 장을 다시 받아요(문 그림과 목표 안내가 바로 바뀌어요).
     const link = app.classLink;
-    if (link && this.def.id === 'village') {
+    if (link && this.def.id === 'village' && !data.hasFreshUnlocks) {
       void refreshUnlocked(link)
         .catch(() => false)
         .then((changed) => {

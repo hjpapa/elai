@@ -8,6 +8,23 @@ import { makePlaceholders } from '../textures/placeholders';
 
 const ATLAS_KEY = 'elai-atlas';
 
+/** 프레임 좌표만 소유하고 픽셀과 GPU 텍스처는 원본 아틀라스와 공유해요. */
+class AtlasSheet extends Phaser.Textures.Texture {
+  constructor(manager: Phaser.Textures.TextureManager, key: string, strip: Phaser.Textures.Frame,
+    width: number, height: number, count: number) {
+    super(manager, key, []);
+    this.source.push(strip.source);
+    this.add('__BASE', 0, strip.cutX, strip.cutY, strip.cutWidth, strip.cutHeight);
+    for (let i = 0; i < count; i++) this.add(i, 0, strip.cutX + i * width, strip.cutY, width, height);
+  }
+
+  override destroy(): void {
+    // 공유한 소스는 원본 아틀라스가 해제해요.
+    this.source.length = 0;
+    super.destroy();
+  }
+}
+
 /** 매니페스트의 그림을 읽고, 없는 그림은 임시 그림으로 채운 뒤 다음 장면으로 가요. */
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -31,21 +48,10 @@ export class BootScene extends Phaser.Scene {
           for (const spec of ASSETS) {
             if (!atlas?.has(spec.key) || this.textures.exists(spec.key)) continue;
             const d = density.get(spec.key) ?? 1;
-            // 전체 아틀라스를 키마다 GPU에 올리면 작은 기기에서 제목 화면이 늦어져요.
-            const frame = atlas.get(spec.key);
-            const image = frame.source.image;
-            if (!(image instanceof HTMLImageElement || image instanceof HTMLCanvasElement)) continue;
-            const strip = document.createElement('canvas');
-            strip.width = frame.cutWidth;
-            strip.height = frame.cutHeight;
-            const context = strip.getContext('2d');
-            if (!context) continue;
-            context.drawImage(image, frame.cutX, frame.cutY, strip.width, strip.height,
-              0, 0, strip.width, strip.height);
-            const texture = this.textures.addCanvas(spec.key, strip);
-            if (!texture) continue;
-            const width = spec.w * d, height = spec.h * d;
-            for (let i = 0; i < spec.frames; i++) texture.add(i, 0, i * width, 0, width, height);
+            const sheet = new AtlasSheet(this.textures, spec.key, atlas.get(spec.key), spec.w * d, spec.h * d, spec.frames);
+            Object.assign(this.textures.list, { [spec.key]: sheet });
+            this.textures.emit(Phaser.Textures.Events.ADD, spec.key, sheet);
+            this.textures.emit(Phaser.Textures.Events.ADD_KEY + spec.key, sheet);
             setDensity(spec.key, d);
           }
           this.finish();

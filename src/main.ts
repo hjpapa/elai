@@ -1,6 +1,4 @@
 import Phaser from 'phaser';
-import './ui/styles.css';
-import { isDemoSearch } from './game/rpg/demo';
 import { app } from './game/app';
 import { BattleScene } from './game/scenes/BattleScene';
 import { BootScene } from './game/scenes/BootScene';
@@ -13,10 +11,7 @@ import { MINIGAMES } from './minigames/registry';
 import { MissionHost } from './missions/core/MissionHost';
 import { CUSTOM, ENGINES } from './missions/registry';
 import { portraitFor } from './ui/portraits';
-import { UI } from './ui/ui';
 
-app.demo = isDemoSearch(location.search);
-app.ui = new UI(document.getElementById('ui')!);
 app.ui.portrait = (who) => (app.state ? portraitFor(app.state.data, who) : '');
 app.missions = new MissionHost(ENGINES, CUSTOM);
 app.minigames = new MinigameHost(MINIGAMES);
@@ -28,16 +23,18 @@ if (import.meta.env.DEV) Object.assign(window, { __app: app });
 // 창 크기가 잠깐 0이면 WebGL 프레임버퍼를 만들지 못해요(canvasSize가 최소 크기를 보장해요).
 const ratio = canvasRatio();
 const size = canvasSize(window.innerWidth, window.innerHeight, ratio);
-app.game = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  pixelArt: true,
-  roundPixels: true,
-  backgroundColor: '#1b1f2a',
-  scale: { mode: Phaser.Scale.NONE, width: size.width, height: size.height, zoom: 1 / ratio },
-  scene: [BootScene, TitleScene, WorldScene, BattleScene, GalleryScene],
-});
-app.game.events.once(Phaser.Core.Events.READY, () => {
-  fitCanvas(app.game);
-  window.addEventListener('resize', () => fitCanvas(app.game));
+export const titleReady = new Promise<TitleScene>((resolve) => {
+  app.game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: 'game',
+    pixelArt: true,
+    roundPixels: true,
+    backgroundColor: '#1b1f2a',
+    scale: { mode: Phaser.Scale.NONE, width: size.width, height: size.height, zoom: 1 / ratio },
+    scene: [BootScene, new TitleScene(resolve), WorldScene, BattleScene, GalleryScene],
+  });
+  app.game.events.once(Phaser.Core.Events.READY, () => {
+    fitCanvas(app.game);
+    window.addEventListener('resize', () => fitCanvas(app.game));
+  });
 });

@@ -4,9 +4,7 @@ import type { SaveData } from '../../data/schema';
 import { applySkipKit } from './skip';
 import { freshSave, GameState } from './state';
 
-export function isDemoSearch(search: string): boolean {
-  return new URLSearchParams(search).has('demo');
-}
+export { isDemoSearch } from '../app';
 
 export function buildDemoSave(stop: number, settings?: SaveData['settings']): SaveData {
   if (!Number.isInteger(stop) || stop < 0 || stop > 9) throw new RangeError('시연 장 번호가 범위를 벗어났어요.');

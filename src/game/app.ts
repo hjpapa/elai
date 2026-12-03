@@ -24,3 +24,7 @@ export const app = {} as {
 export function classUnlock(): readonly string[] | null {
   return app.classLink ? (app.classLink.unlocked ?? []) : null;
 }
+
+export function isDemoSearch(search: string): boolean {
+  return new URLSearchParams(search).has('demo');
+}
