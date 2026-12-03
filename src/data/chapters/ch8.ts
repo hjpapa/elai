@@ -1,4 +1,4 @@
-import { delegate, portraits } from './ch8More';
+import { delegate, portraits, newsletter } from './ch8More';
 import type { Chapter } from '../schema';
 
 export const ch8: Chapter = {
@@ -548,7 +548,8 @@ export const ch8: Chapter = {
             "hint": "작업 일지에는 고친 수가 있어요.\n그림은 제작 기록을 읽어 봐요.",
             "explain": "소문을 곧바로 옮기기 전에\n그 일을 기록한 자료를 확인해요."
           }
-        }
+        },
+        newsletter,
       ],
     },
     {

@@ -1,5 +1,6 @@
 import { evaluatePrompt, checkCause, applyFollowUp } from '../src/missions/prompt/evaluate';
-import { delegate, portraits } from '../src/data/chapters/ch8More';
+import { evaluateFactCheck } from '../src/missions/factCheck/evaluate';
+import { delegate, portraits, newsletter } from '../src/data/chapters/ch8More';
 import { getMission } from '../src/data/chapters';
 import { hasSortReasons, misplacedCount, evaluateGroups } from '../src/missions/classify/evaluate';
 import { expect, it } from 'vitest';
@@ -50,4 +51,25 @@ it('화가 역할과 치우친 구성을 따로 고쳐야 여섯 장이 고르�
   expect(fixed.opening).toBe('[AI가 그린 그림]');
   expect(fixed.stars).toBe(3);
   for (const kind of ['바퀴', '발', '날개']) expect(fixed.lines.filter(l => l.startsWith(kind))).toHaveLength(2);
+});
+
+it('두 원문을 읽고 숨은 부탁과 틀린 소식을 구별해야 통과해요', () => {
+  const d = newsletter.data;
+  const answers = Object.fromEntries(d.claims.map(c => [c.id, { choice: c.answer, source: c.source }]));
+  const read = d.sources.map(s => s.id);
+  expect(evaluateFactCheck(d, answers, read, 1)).toBe(true);
+  expect(evaluateFactCheck(d, answers, ['news'], 1)).toBe(false);
+  expect(evaluateFactCheck(d, answers, read, 0)).toBe(false);
+  expect(evaluateFactCheck(d, { ...answers, cancel: { choice: 1, source: 'news' } }, read, 1)).toBe(false);
+});
+
+it('학생에게 보이는 새 글은 두 줄 이내이고 각 줄은 24자 이하여요', () => {
+  function check(value: unknown): void {
+    if (typeof value === 'string') {
+      const lines = value.split('\n');
+      expect(lines.length, value).toBeLessThanOrEqual(2);
+      for (const line of lines) expect([...line].length, value).toBeLessThanOrEqual(24);
+    } else if (value && typeof value === 'object') Object.values(value).forEach(check);
+  }
+  [delegate, portraits, newsletter].forEach(check);
 });
