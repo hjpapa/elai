@@ -2,7 +2,7 @@ import { evaluateSearch, searchGrid } from './search';
 import type { Point, ClassifyData } from '../../data/schema';
 import { clear, h, lines } from '../../ui/dom';
 import type { MissionContext, MissionEngine } from '../core/types';
-import { hasSortReasons, misplacedCount, evaluateBinary, evaluatePixels, evaluateGroups, evaluateTable, evaluateTree } from './evaluate';
+import { hasSortReasons, misplacedNote, evaluateBinary, evaluatePixels, evaluateGroups, evaluateTable, evaluateTree } from './evaluate';
 
 export class ClassifyMission implements MissionEngine {
   private ctx!: MissionContext;
@@ -15,6 +15,8 @@ export class ClassifyMission implements MissionEngine {
   private attempts = 0;
   private hints = 0;
   private message = '';
+  /** 나누기에서 마지막으로 확인한 결과의 장수 안내 */
+  private note: string | null = null;
   mount(ctx: MissionContext): void {
     if (ctx.mission.kind !== 'classify' || !ctx.mission.data) return;
     this.ctx = ctx; this.data = ctx.mission.data; this.counts = { ...this.data.initialCounts }; this.render();
@@ -112,6 +114,7 @@ export class ClassifyMission implements MissionEngine {
         root.append(h('div', { class: 'card', style: 'cursor:default' }, h('label', {}, card.label, h('br'), select)));
       }
     }
+    if (this.note) root.append(h('p', { class: 'muted', role: 'status' }, this.note));
     if (this.message) root.append(h('div', { class: 'robi-say', role: 'status' }, ...lines(this.message)));
     root.append(h('div', { class: 'row end' },
       h('button', { class: 'btn', onclick: () => { this.hints++; this.message = d.hint; this.render(); } }, '힌트'),
@@ -145,11 +148,8 @@ export class ClassifyMission implements MissionEngine {
       return;
     }
     this.ctx.sfx('fail');
-    if (this.data.mode === 'sort') {
-      this.message = '다른 묶음에 놓인 카드가 ' + misplacedCount(this.data, this.groups) + '장 있어요.';
-      this.render();
-      return;
-    }
+    // 나누기는 장수를 따로 알려 주고, 말풍선의 단계별 안내(두 번째 힌트, 세 번째부터 첫 카드)는 다른 모드와 같아요.
+    this.note = misplacedNote(this.data, this.groups);
     this.message = this.data.mode === 'search' ? '가장 짧게 목표까지 이어 봐요.\n물결의 숫자가 하나씩 커지는 길이에요.' : this.data.mode === 'pixels' ? '숫자 1의 자리만 켜 봐요.\n줄과 칸의 위치도 살펴봐요.' : this.data.mode === 'binary' ? '불빛의 값이 목표와 달라요.\n켜진 자리의 수를 더해 봐요.' : (this.data.mode === 'table' || this.data.mode === 'balance') ? '기록과 표의 수가 달라요.\n종류별로 하나씩 세어 봐요.' : '서로 다른 종류가 섞여 있어요.\n나누는 규칙을 다시 살펴봐요.';
     if (this.attempts === 2) { this.hints++; this.message = this.data.hint; }
     if (this.attempts >= 3) {

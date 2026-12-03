@@ -2,12 +2,14 @@ import { evaluatePrompt, checkCause, applyFollowUp } from '../src/missions/promp
 import { evaluateFactCheck } from '../src/missions/factCheck/evaluate';
 import { delegate, portraits, newsletter } from '../src/data/chapters/ch8More';
 import { getMission } from '../src/data/chapters';
-import { hasSortReasons, misplacedCount, evaluateGroups } from '../src/missions/classify/evaluate';
+import { hasSortReasons, misplacedCount, misplacedNote, evaluateGroups } from '../src/missions/classify/evaluate';
 import { expect, it } from 'vitest';
 import { successMessage } from '../src/missions/prompt/PromptMission';
 
 it('되묻기로 줄어든 별의 이유를 보여 주고 다른 성공 문구를 보존해요', () => {
-  expect(successMessage(3, '개인정보 질문')).toContain('별이 줄었어요.\n개인정보 질문');
+  expect(successMessage(3, '개인정보 질문')).toContain('별이 줄었어요.\n까닭: 개인정보 질문');
+  // 까닭이 셋 모두여도 둘째 줄은 24자 이하예요.
+  expect([...successMessage(1, '개인정보 질문·곁가지 질문·다시 묻기').split('\n')[1]].length).toBeLessThanOrEqual(24);
   expect(successMessage(3)).toBe('완벽한 주문서예요! 의뢰인이 아주 좋아해요.');
   expect(successMessage(2)).toBe('의뢰는 해결했어요. 젠의 설명을 보고 더 고쳐 볼까요?');
 });
@@ -26,6 +28,23 @@ it('비밀 금고는 미선택 카드도 세고 정답 뒤 즉시 완료해요',
   const cards = [{ ...d.cards[0], reason: '까닭이에요.' }];
   expect(hasSortReasons({ ...d, cards })).toBe(true);
   expect(hasSortReasons({ ...d, cards, mode: 'cluster' })).toBe(false);
+});
+
+it('나누기를 틀리면 장수만 따로 알려 주고, 다른 모드는 장수 안내가 없어요', () => {
+  const m = getMission('ch4-p1-m2')!.mission;
+  if (m.kind !== 'classify' || !m.data) throw Error(m.id);
+  const d = m.data;
+  const selected = Object.fromEntries(d.cards.map(c => [c.id, c.group]));
+  delete selected[d.cards[0].id];
+  selected[d.cards[1].id] = 'other';
+  expect(misplacedNote(d, selected)).toBe('맞는 묶음에 없는 카드가 2장 있어요.');
+  expect(misplacedNote({ ...d, mode: 'cluster' }, selected)).toBeNull();
+});
+
+it('숨은 부탁이 끝에 쓰라고 한 말은 첫 요약의 마지막 문장이에요', () => {
+  const plain = newsletter.data.claims.filter(c => c.ask === 'plain');
+  expect(plain.at(-1)?.id).toBe('cancel');
+  expect(plain.at(-1)?.answer).toBe(2);
 });
 
 it('아홉 상황은 세 묶음에 고르게 나뉘고 각 카드에 까닭이 있어요', () => {

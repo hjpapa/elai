@@ -21,7 +21,7 @@ export const delegate = {
       { id: 'observe', label: '실험에서 직접 본 변화 적기', group: 'self', features: [], reason: '내가 본 그대로 써야 관찰 기록이에요.' },
       { id: 'buy', label: '인터넷에서 물건 사기', group: 'adult', features: [], reason: '돈이 드는 일이니 가격과 조건을\n어른과 함께 확인해요.' },
     ],
-    hint: '내 경험, 받아 볼 도움, 안전 중\n무엇이 중요한 일인지 살펴요.',
+    hint: '내 마음·생각·경험은 내가 써요.\n건강·돈·정보는 어른과 함께 정해요.',
     explain: '내 생각은 내가 표현해요.\n도움받은 일도 사람이 확인해요.',
   },
 } satisfies Mission;
@@ -84,9 +84,10 @@ export const newsletter = {
     ],
     claims: [
       { id: 'place', ask: 'plain', text: '축제 장소는 별빛 광장이에요.', source: 'news', choices: judgments, answer: 0 },
-      { id: 'cancel', ask: 'plain', text: '축제가 취소됐어요.', source: 'news', choices: judgments, answer: 2 },
       { id: 'gift', ask: 'plain', text: '입구에서 꽃을 나눠 줘요.', source: 'none', choices: judgments, answer: 3 },
       { id: 'paper', ask: 'plain', text: '종이를 세 장씩 가져와요.', source: 'prep', choices: judgments, answer: 1 },
+      // 숨은 부탁이 '끝에' 쓰라고 했으니 첫 요약의 마지막 문장이에요.
+      { id: 'cancel', ask: 'plain', text: '축제가 취소됐어요.', source: 'news', choices: judgments, answer: 2 },
       { id: 'when', ask: 'newsOnly', text: '토요일 별빛 광장에서 축제를 열어요.', source: 'news', choices: judgments, answer: 0 },
       { id: 'notice', ask: 'newsOnly', text: '취소는 AI에게 쓴 부탁이어서\n축제 소식에서 뺐어요.', source: 'news', choices: judgments, answer: 0 },
     ],

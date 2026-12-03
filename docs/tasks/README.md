@@ -8,8 +8,8 @@ Claude가 지시서를 쓰고, 사용자가 Codex 앱에서 실행해요.
    > `docs/tasks/codex-01-assets.md` 지시서대로 작업해 줘. `AGENTS.md` 규칙을 지켜 줘.
 3. Codex가 끝나면 Claude에게 "C1 끝났어"처럼 알려 주세요. Claude가 검토하고, 테스트한 뒤 커밋·머지해요.
 
-### AI를 쓰는 판단 더하기(C27, 2026-11-30)
-7장 프롬프트 활동의 남은 보충거리를 8장과 이어요: 되묻기 말풍선, 나누기 카드의 까닭, 선택 미션 세 개(AI에게 맡길까, 한 모습만 그린 젠, 글 속 숨은 부탁). 엔진의 작은 수정과 자료를 Codex가 만들고 Claude가 검토해요. `main`에서 시작해요.
+### AI를 쓰는 판단 더하기(C27, 2026-11-30, 완료)
+7장 프롬프트 활동의 남은 보충거리를 8장과 이어요: 되묻기 말풍선, 나누기 카드의 까닭, 선택 미션 세 개(AI에게 맡길까, 한 모습만 그린 젠, 글 속 숨은 부탁). 엔진의 작은 수정과 자료를 Codex가 만들었어요. 2026-12-03에 첫 접속 로딩 개선과 함께 main에 합쳐 배포했고, Claude가 같은 날 검토했어요.
 
 | 여는 폴더(브랜치) | 부탁할 말 |
 |---|---|
@@ -145,7 +145,7 @@ Codex 앱에서 `C:\code\elai-wt\codex-12`(브랜치 `codex/12-hires-chapters`)�
 | C24 | [codex-24-maze-workshop.md](codex-24-maze-workshop.md) — 마을 미로 공작소와 코딩 미로 만들기, 미로 코드 나누기, 그림(6단계) | 완료(검토 통과, main 병합·배포 · 기록 [codex-24-progress.md](codex-24-progress.md)) |
 | C25 | [codex-25-ch7-deep-prompt.md](codex-25-ch7-deep-prompt.md) — 7장 프롬프트 학습 깊이 더하기: 앞말 비교와 젠의 답, 기준표, 원인 찾기, 두 답 비교, 7장 정리(5단계) | 완료(main 병합·배포 `eb869ed`, 2026-11-30 검토 통과 · 기록 [codex-25-progress.md](codex-25-progress.md)) |
 | C26 | [codex-26-ch7-more-prompt.md](codex-26-ch7-more-prompt.md) — 7장 더 해 보기: 여러 의뢰·글투 엔진, 같은 안내 다른 독자, 예시로 부탁하기, 되묻기, 주문서 틀(6단계) | 완료(검토 통과, main 병합·배포 · 기록 [codex-26-progress.md](codex-26-progress.md)) |
-| C27 | [codex-27-ai-judgment.md](codex-27-ai-judgment.md) — AI를 쓰는 판단 더하기: 되묻기 말풍선, 나누기 카드의 까닭, AI에게 맡길까, 한 모습만 그린 젠, 글 속 숨은 부탁(6단계) | 진행 전 |
+| C27 | [codex-27-ai-judgment.md](codex-27-ai-judgment.md) — AI를 쓰는 판단 더하기: 되묻기 말풍선, 나누기 카드의 까닭, AI에게 맡길까, 한 모습만 그린 젠, 글 속 숨은 부탁(6단계) | 완료(main 병합·배포 `8daef45`, 2026-12-03 검토 통과 · 기록 [codex-27-progress.md](codex-27-progress.md)) |
 
 고치는 파일이 겹치지 않는 작업은 동시에 돌려도 돼요. 이때는 꼭 **각자의 작업 폴더**를 열어 주세요.
 

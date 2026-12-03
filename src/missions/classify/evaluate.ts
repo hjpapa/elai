@@ -20,6 +20,11 @@ export function misplacedCount(data: ClassifyData, selected: Record<string, stri
   return data.cards.filter(card => selected[card.id] !== card.group).length;
 }
 
+/** 나누기(sort)를 틀렸을 때 보여 줄 장수 안내예요. 어느 카드인지는 말하지 않고, 빈 카드도 세요. 다른 모드는 null이에요. */
+export function misplacedNote(data: ClassifyData, selected: Record<string, string>): string | null {
+  return data.mode === 'sort' ? `맞는 묶음에 없는 카드가 ${misplacedCount(data, selected)}장 있어요.` : null;
+}
+
 export function hasSortReasons(data: ClassifyData): boolean {
   return data.mode === 'sort' && data.cards.some(card => Boolean(card.reason));
 }

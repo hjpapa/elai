@@ -116,7 +116,8 @@ export class TitleScreen {
         }
         setBusy(false);
       });
-      this.box.prepend(resume, h('div', { class: 'note' }, '다른 학생이라면 아래에 새로 입장해요.'));
+      // 학급 탭 아래, 새 입장 칸 위에 둬요.
+      code.before(resume, h('div', { class: 'note' }, '다른 학생이라면 아래에 새로 입장해요.'));
     }).catch(() => this.loadFailed());
     append(this.box, [
       code,

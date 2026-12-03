@@ -27,7 +27,7 @@ function markButtons(label: string, value: boolean | undefined, set: (v: boolean
 }
 
 export function successMessage(stars: Stars, reductionReason?: string): string {
-  if (reductionReason) return '그림은 의뢰에 맞아요. 별이 줄었어요.\n' + reductionReason;
+  if (reductionReason) return '그림은 의뢰에 맞아요. 별이 줄었어요.\n까닭: ' + reductionReason;
   return stars === 3 ? '완벽한 주문서예요! 의뢰인이 아주 좋아해요.' : '의뢰는 해결했어요. 젠의 설명을 보고 더 고쳐 볼까요?';
 }
 
