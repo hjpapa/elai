@@ -1,3 +1,4 @@
+import { delegate } from './ch8More';
 import type { Chapter } from '../schema';
 
 export const ch8: Chapter = {
@@ -398,8 +399,9 @@ export const ch8: Chapter = {
         }
       ]
     }
-  }
-],
+  },
+        delegate,
+      ],
     },
     {
       id: 'ch8-p3',

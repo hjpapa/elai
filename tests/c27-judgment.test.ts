@@ -1,3 +1,4 @@
+import { delegate } from '../src/data/chapters/ch8More';
 import { getMission } from '../src/data/chapters';
 import { hasSortReasons, misplacedCount, evaluateGroups } from '../src/missions/classify/evaluate';
 import { expect, it } from 'vitest';
@@ -23,4 +24,14 @@ it('비밀 금고는 미선택 카드도 세고 정답 뒤 즉시 완료해요',
   const cards = [{ ...d.cards[0], reason: '까닭이에요.' }];
   expect(hasSortReasons({ ...d, cards })).toBe(true);
   expect(hasSortReasons({ ...d, cards, mode: 'cluster' })).toBe(false);
+});
+
+it('아홉 상황은 세 묶음에 고르게 나뉘고 각 카드에 까닭이 있어요', () => {
+  const d = delegate.data;
+  for (const g of d.groups) expect(d.cards.filter(c => c.group === g.id)).toHaveLength(3);
+  expect(d.cards.every(c => c.reason.trim())).toBe(true);
+  expect(hasSortReasons(d)).toBe(true);
+  const answers = Object.fromEntries(d.cards.map(c => [c.id, c.group]));
+  expect(evaluateGroups(d, answers)).toBe(true);
+  expect(evaluateGroups(d, { ...answers, medicine: 'assist' })).toBe(false);
 });
