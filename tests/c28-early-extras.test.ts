@@ -7,6 +7,7 @@ import { MAPS } from '../src/data/maps';
 import { gimbap } from '../src/data/chapters/ch12More';
 
 const cases = [
+  ['ch2-p1-x1', 'explorer', 'explorer'],
   ['ch1-p3-x1', 'ranger', 'ranger-b'],
   ['ch1-p2-x1', 'chef', 'chef'],
 ] as const;
@@ -66,4 +67,19 @@ it('다리에서는 잘못 돈 곳과 빠진 걸음을 모두 고쳐야 해요',
   expect(outcome(d, fixed)).toBe('success');
   expect(countBlocks(fixed)).toBe(d.optimal);
   expect(d.maxBlocks).toBeUndefined();
+});
+
+it('세 걸음 보석 길은 같은 세 움직임을 세 번 이어서 풀어요', () => {
+  const d = blockData('ch2-p1-x1');
+  const solution = [
+    cmd('right'), cmd('right'), cmd('up'),
+    cmd('right'), cmd('right'), cmd('up'),
+    cmd('right'), cmd('right'), cmd('up'),
+  ];
+  const unit = solution.slice(0, 3);
+  expect(solution).toEqual([...unit, ...unit, ...unit]);
+  expect(d.mustCollect).toBe(true);
+  expect(d.allowRepeat).toBeFalsy();
+  expect(countBlocks(solution)).toBe(d.optimal);
+  expect(outcome(d, solution)).toBe('success');
 });

@@ -37,3 +37,15 @@ export const twoBugs = {
     explain: '돌 방향과 걸음 수를 살펴요.\n다시 실행하면 남은 버그가 보여요.',
   },
 } satisfies Mission;
+
+export const gemTrail = {
+  id: 'ch2-p1-x1', kind: 'blockCode', title: '세 걸음 보석 길', npc: 'explorer',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '하루와 보석 길을 따라가요.\n보석을 모두 줍고 깃발로 가요.',
+    grid: ['######G', '####.*.', '##.*.##', 'S*.####'],
+    palette: ['up', 'down', 'left', 'right'], mustCollect: true, optimal: 9,
+    hint: '첫 보석에서 다음 보석까지\n어떤 걸음이 되풀이될까요?',
+    explain: '오른쪽 두 칸과 위 한 칸이\n한 묶음이에요. 세 번 되풀이해요.',
+  },
+} satisfies Mission;

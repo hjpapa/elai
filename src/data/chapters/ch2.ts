@@ -1,4 +1,5 @@
 import type { Chapter } from '../schema';
+import { gemTrail } from './ch12More';
 
 export const ch2: Chapter = {
   id: 'ch2',
@@ -77,7 +78,8 @@ export const ch2: Chapter = {
       "hint": "위·오른쪽·아래·오른쪽이에요.\n이 묶음을 세 번 놓아요.",
       "explain": "네 움직임이 한 묶음이에요.\n같은 묶음이 세 번 나왔어요."
     }
-  }
+  },
+  gemTrail,
 ],
     },
     {
