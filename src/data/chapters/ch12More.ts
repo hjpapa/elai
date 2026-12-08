@@ -5,7 +5,7 @@ export const gimbap = {
   optional: true, reward: { coins: 8 },
   data: {
     intro: '보리와 김밥을 만들어요.\n김밥이 되는 차례로 놓아 봐요.',
-    steps: ['김 한 장을 펼쳐요', '김 위에 밥을 얇게 펴요', '밥 위에 속재료를 올려요', '속재료를 넣은 김을 말아요', '만 김밥을 한 입 크기로 썰어요', '썬 김밥을 접시에 담아요'],
+    steps: ['김 한 장을 펼쳐요', '김 위에 밥을 얇게 펴요', '밥 위에 속재료를 올려요', '속재료를 넣은 김을 말아요', '김밥을 한 입 크기로 썰어요', '썬 김밥을 접시에 담아요'],
     display: 'flowchart',
     hint: '밥을 어디에 펼까요?\n속에 넣을 재료는 어디에 놓을까요?',
     explain: '앞에서 만든 걸 다음에 써요.\n그래서 차례를 지켜야 해요.',
@@ -34,7 +34,7 @@ export const twoBugs = {
       { t: 'cmd', cmd: 'forward' },
     ],
     hint: '한 단계씩 실행해 봐요.\n한 곳을 고치면 다시 실행해요.',
-    explain: '돌 방향과 걸음 수를 살펴요.\n다시 실행하면 남은 버그가 보여요.',
+    explain: '도는 방향과 걸음 수를 살펴요.\n다시 실행하면 남은 버그가 보여요.',
   },
 } satisfies Mission;
 
@@ -45,7 +45,7 @@ export const gemTrail = {
     intro: '하루와 보석 길을 따라가요.\n보석을 모두 줍고 깃발로 가요.',
     grid: ['######G', '####.*.', '##.*.##', 'S*.####'],
     palette: ['up', 'down', 'left', 'right'], mustCollect: true, optimal: 9,
-    hint: '첫 보석에서 다음 보석까지\n어떤 걸음이 되풀이될까요?',
+    hint: '오른쪽으로 몇 칸 가서 위로 오를까요?\n그 세 걸음이 되풀이돼요.',
     explain: '오른쪽 두 칸과 위 한 칸이\n한 묶음이에요. 세 번 되풀이해요.',
   },
 } satisfies Mission;
