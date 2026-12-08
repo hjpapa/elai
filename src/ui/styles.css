@@ -240,21 +240,20 @@ h3 {
 }
 .dlg-face {
   width: 72px;
-  height: 72px;
+  aspect-ratio: 1;
   flex: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  align-self: center;
   background: #e7dcc2;
   border: 3px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
 }
 .dlg-face img {
-  width: 64px;
-  height: 96px;
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  object-position: top;
+  object-position: center top;
 }
 .dlg-name {
   font-family: var(--font-title);
@@ -1682,7 +1681,7 @@ h3 {
   .bag-hero .figure img { width: 64px; height: 96px; }
   .dialog-layer { padding: 8px; }
   .dialog { gap: 8px; padding: 10px; }
-  .dlg-face { width: 42px; height: 52px; }
+  .dlg-face { width: 42px; }
   .dlg-text { font-size: 16px; }
   .battle-top, .battle-bottom { width: calc(100% - 12px); padding: 6px 8px; }
   .battle-top { top: max(6px, env(safe-area-inset-top)); }
