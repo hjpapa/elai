@@ -1,4 +1,5 @@
 import type { Chapter } from '../schema';
+import { gemTrail, brokenRepeat, twoRepeats } from './ch12More';
 
 export const ch2: Chapter = {
   id: 'ch2',
@@ -77,7 +78,8 @@ export const ch2: Chapter = {
       "hint": "위·오른쪽·아래·오른쪽이에요.\n이 묶음을 세 번 놓아요.",
       "explain": "네 움직임이 한 묶음이에요.\n같은 묶음이 세 번 나왔어요."
     }
-  }
+  },
+  gemTrail,
 ],
     },
     {
@@ -173,7 +175,8 @@ export const ch2: Chapter = {
       "hint": "오른쪽·오른쪽·아래를 묶어요.\n반복 횟수는 세 번이에요.",
       "explain": "메모리 칩을 찾았어요!\n전투에서도 반복을 써 봐요."
     }
-  }
+  },
+  brokenRepeat,
 ],
     },
     {
@@ -252,7 +255,8 @@ export const ch2: Chapter = {
       "hint": "한 변은 앞으로 두 번이에요.\n변을 다 가면 오른쪽으로 돌아요.",
       "explain": "네 변이 똑같아서 반복 하나로 그렸어요.\n되풀이 동굴 안쪽이 열렸어요."
     }
-  }
+  },
+  twoRepeats,
 ],
     },
     {
