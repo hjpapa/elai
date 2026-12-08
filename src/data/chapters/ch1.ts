@@ -1,5 +1,5 @@
 import type { Chapter } from '../schema';
-import { gimbap } from './ch12More';
+import { gimbap, twoBugs } from './ch12More';
 
 const MOVES = ['up', 'down', 'left', 'right'] as const;
 /** 로비가 보는 쪽을 기준으로 움직이는 블록(1장 파트 3부터) */
@@ -215,6 +215,7 @@ export const ch1: Chapter = {
             ],
           },
         },
+        twoBugs,
       ],
     },
     {

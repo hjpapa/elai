@@ -68,7 +68,7 @@ export const forest: MapDef = {
       type: 'npc',
       at: { x: 12, y: 10 },
       npc: 'ranger',
-      missions: ['ch1-p3-m1', 'ch1-p3-m2', 'ch1-p3-m3'],
+      missions: ['ch1-p3-m1', 'ch1-p3-m2', 'ch1-p3-m3', 'ch1-p3-x1'],
       talk: ['다리 건너에 숲 미로가 있어요.\n순서도 지도를 가방에 챙겨요.', '디버깅은 틀린 곳을 고치는 일이에요.\n한 단계씩 살피면 찾기 쉬워요.', '틀린 곳을 찾았다면 잘한 거예요.\n고친 뒤 다시 실행해 봐요.', '제가 처음 그린 지도엔 다리가 없었어요.\n직접 걸어 보고 고쳤지요.'],
       when: { mission: 'ch1-p2-m2' },
     },

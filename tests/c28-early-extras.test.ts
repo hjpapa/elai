@@ -1,9 +1,13 @@
 import { expect, it } from 'vitest';
 import { allMissions, getMission } from '../src/data/chapters';
+import type { Block, BlockCodeData, Cmd } from '../src/data/schema';
+import { GridEnv } from '../src/missions/core/gridEnv';
+import { countBlocks, run } from '../src/missions/core/interpreter';
 import { MAPS } from '../src/data/maps';
 import { gimbap } from '../src/data/chapters/ch12More';
 
 const cases = [
+  ['ch1-p3-x1', 'ranger', 'ranger-b'],
   ['ch1-p2-x1', 'chef', 'chef'],
 ] as const;
 
@@ -36,4 +40,30 @@ it('김밥 순서도의 짧은 카드는 서로 다르고 다른 미션과도 �
     expect([...step].length).toBeLessThanOrEqual(20);
     expect(others).not.toContain(step);
   }
+});
+
+function blockData(id: string): BlockCodeData {
+  const entry = getMission(id);
+  if (entry?.mission.kind !== 'blockCode' || !entry.mission.data) throw new Error(id);
+  return entry.mission.data;
+}
+
+const cmd = (cmd: Cmd): Block => ({ t: 'cmd', cmd });
+
+function outcome(data: BlockCodeData, program: Block[]) {
+  const env = new GridEnv(data);
+  return env.outcome(run(program, env).truncated);
+}
+
+it('다리에서는 잘못 돈 곳과 빠진 걸음을 모두 고쳐야 해요', () => {
+  const d = blockData('ch1-p3-x1');
+  const initial = d.initialProgram!;
+  expect(outcome(d, initial)).toBe('bump');
+  const turnFixed = initial.map((block, i) => i === 7 ? cmd('turnLeft') : block);
+  expect(outcome(d, turnFixed)).toBe('notReached');
+  expect(outcome(d, [...initial, cmd('forward')])).toBe('bump');
+  const fixed = [...turnFixed, cmd('forward')];
+  expect(outcome(d, fixed)).toBe('success');
+  expect(countBlocks(fixed)).toBe(d.optimal);
+  expect(d.maxBlocks).toBeUndefined();
 });

@@ -11,3 +11,29 @@ export const gimbap = {
     explain: '앞에서 만든 걸 다음에 써요.\n그래서 차례를 지켜야 해요.',
   },
 } satisfies Mission;
+
+export const twoBugs = {
+  id: 'ch1-p3-x1', kind: 'blockCode', title: '버그 두 개', npc: 'ranger',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '다리를 건너는 로비의 블록에\n버그가 두 개 숨어 있어요.',
+    grid: ['S..#', '##.#', '#..#', '#.##', '#..G'], startDir: 'right',
+    palette: ['forward', 'turnLeft', 'turnRight'], optimal: 13,
+    initialProgram: [
+      { t: 'cmd', cmd: 'forward' },
+      { t: 'cmd', cmd: 'forward' },
+      { t: 'cmd', cmd: 'turnRight' },
+      { t: 'cmd', cmd: 'forward' },
+      { t: 'cmd', cmd: 'forward' },
+      { t: 'cmd', cmd: 'turnRight' },
+      { t: 'cmd', cmd: 'forward' },
+      { t: 'cmd', cmd: 'turnRight' },
+      { t: 'cmd', cmd: 'forward' },
+      { t: 'cmd', cmd: 'forward' },
+      { t: 'cmd', cmd: 'turnLeft' },
+      { t: 'cmd', cmd: 'forward' },
+    ],
+    hint: '한 단계씩 실행해 봐요.\n한 곳을 고치면 다시 실행해요.',
+    explain: '돌 방향과 걸음 수를 살펴요.\n다시 실행하면 남은 버그가 보여요.',
+  },
+} satisfies Mission;

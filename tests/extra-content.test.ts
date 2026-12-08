@@ -11,7 +11,7 @@ const extras = allMissions().filter(e => e.mission.optional);
 
 it('선택 미션 id와 파트·NPC의 제안 순서가 맞아요', async () => {
   const { moreMissions } = await import('../src/data/chapters/ch7More');
-  const ids = ['ch1-p2-x1', 'ch6-p1-x1', 'ch6-p2-x1', 'ch6-p3-x1', 'ch5-p3-x1', 'ch7-p1-x1', 'ch7-p3-x1',
+  const ids = ['ch1-p3-x1', 'ch1-p2-x1', 'ch6-p1-x1', 'ch6-p2-x1', 'ch6-p3-x1', 'ch5-p3-x1', 'ch7-p1-x1', 'ch7-p3-x1',
     'ch8-p1-x1', 'ch8-p3-x1', 'ch8-p3-x2', 'ch8-p1-x2', 'ch8-p2-x1', 'ch3-p1-x1', 'ch3-p3-x1', 'ch4-p3-x1', ...moreMissions.map(m => m.id)];
   expect(extras.map(e => e.mission.id).sort()).toEqual(ids.sort());
   for (const { mission, part } of extras) {
@@ -33,7 +33,7 @@ it('선택 미션 id와 파트·NPC의 제안 순서가 맞아요', async () => 
 });
 
 it('두 신호를 살핀 규칙은 통과하고 앞으로만 가면 멈춰요', () => {
-  const m = extras.find(e => e.mission.kind === 'blockCode')!.mission;
+  const m = extras.find(e => e.mission.id === 'ch3-p1-x1')!.mission;
   if (m.kind !== 'blockCode') throw new Error(m.id);
   const forward: Block = { t: 'cmd', cmd: 'forward' };
   for (const [program, pass] of [
