@@ -1,5 +1,5 @@
 import type { Chapter } from '../schema';
-import { gemTrail } from './ch12More';
+import { gemTrail, brokenRepeat } from './ch12More';
 
 export const ch2: Chapter = {
   id: 'ch2',
@@ -175,7 +175,8 @@ export const ch2: Chapter = {
       "hint": "오른쪽·오른쪽·아래를 묶어요.\n반복 횟수는 세 번이에요.",
       "explain": "메모리 칩을 찾았어요!\n전투에서도 반복을 써 봐요."
     }
-  }
+  },
+  brokenRepeat,
 ],
     },
     {

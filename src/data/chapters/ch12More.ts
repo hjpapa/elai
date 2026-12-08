@@ -49,3 +49,18 @@ export const gemTrail = {
     explain: '오른쪽 두 칸과 위 한 칸이\n한 묶음이에요. 세 번 되풀이해요.',
   },
 } satisfies Mission;
+
+export const brokenRepeat = {
+  id: 'ch2-p2-x1', kind: 'blockCode', title: '고장 난 반복', npc: 'explorer',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '반복 블록이 고장 났어요.\n안쪽 순서와 횟수가 틀렸어요.',
+    grid: ['S######', '...####', '##...##', '####..G'],
+    palette: ['up', 'down', 'left', 'right'], allowRepeat: true, optimal: 4, maxBlocks: 5,
+    initialProgram: [{ t: 'repeat', times: 2, body: [
+      { t: 'cmd', cmd: 'right' }, { t: 'cmd', cmd: 'down' }, { t: 'cmd', cmd: 'right' },
+    ] }],
+    hint: '한 단계씩 움직여 봐요.\n첫걸음과 끝에 멈춘 칸을 살펴요.',
+    explain: '안쪽 순서가 맞아도 횟수가 적으면\n깃발까지 가지 못해요.',
+  },
+} satisfies Mission;

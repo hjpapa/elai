@@ -7,6 +7,7 @@ import { MAPS } from '../src/data/maps';
 import { gimbap } from '../src/data/chapters/ch12More';
 
 const cases = [
+  ['ch2-p2-x1', 'explorer', 'explorer'],
   ['ch2-p1-x1', 'explorer', 'explorer'],
   ['ch1-p3-x1', 'ranger', 'ranger-b'],
   ['ch1-p2-x1', 'chef', 'chef'],
@@ -82,4 +83,24 @@ it('세 걸음 보석 길은 같은 세 움직임을 세 번 이어서 풀어요
   expect(d.allowRepeat).toBeFalsy();
   expect(countBlocks(solution)).toBe(d.optimal);
   expect(outcome(d, solution)).toBe('success');
+});
+
+const repeat = (times: number, body: Block[]): Block => ({ t: 'repeat', times, body });
+
+it('반복 안쪽 순서와 횟수 중 하나만 고치면 깃발에 닿지 않아요', () => {
+  const d = blockData('ch2-p2-x1');
+  const initial = d.initialProgram!;
+  const wrong = initial[0];
+  if (wrong.t !== 'repeat') throw new Error('처음 프로그램에 반복이 필요해요.');
+  const unit = [cmd('down'), cmd('right'), cmd('right')];
+  expect(outcome(d, initial)).toBe('bump');
+  expect(outcome(d, [repeat(wrong.times, unit)])).toBe('notReached');
+  expect(outcome(d, [repeat(3, wrong.body)])).toBe('bump');
+  const fixed = [repeat(3, unit)];
+  expect(outcome(d, fixed)).toBe('success');
+  expect(countBlocks(fixed)).toBe(d.optimal);
+  expect(d.maxBlocks).toBe(d.optimal! + 1);
+  const flat = [...unit, ...unit, ...unit];
+  expect(outcome(d, flat)).toBe('success');
+  expect(countBlocks(flat)).toBeGreaterThan(d.maxBlocks!);
 });
