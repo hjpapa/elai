@@ -7,6 +7,7 @@ import { MAPS } from '../src/data/maps';
 import { gimbap } from '../src/data/chapters/ch12More';
 
 const cases = [
+  ['ch2-p3-x1', 'explorer', 'explorer'],
   ['ch2-p2-x1', 'explorer', 'explorer'],
   ['ch2-p1-x1', 'explorer', 'explorer'],
   ['ch1-p3-x1', 'ranger', 'ranger-b'],
@@ -103,4 +104,18 @@ it('반복 안쪽 순서와 횟수 중 하나만 고치면 깃발에 닿지 않�
   const flat = [...unit, ...unit, ...unit];
   expect(outcome(d, flat)).toBe('success');
   expect(countBlocks(flat)).toBeGreaterThan(d.maxBlocks!);
+});
+
+it('벽화는 두 반복을 이어야 다섯 블록 안에 그릴 수 있어요', () => {
+  const d = blockData('ch2-p3-x1');
+  const stair = [cmd('right'), cmd('down')];
+  const straight = [cmd('right'), cmd('right'), cmd('right')];
+  const solution = [repeat(3, stair), repeat(3, [cmd('right')])];
+  expect(outcome(d, solution)).toBe('success');
+  expect(countBlocks(solution)).toBe(d.optimal);
+  expect(d.optimal).toBeLessThanOrEqual(d.maxBlocks!);
+  for (const longer of [[repeat(3, stair), ...straight], [...stair, ...stair, ...stair, ...straight]]) {
+    expect(outcome(d, longer)).toBe('success');
+    expect(countBlocks(longer)).toBeGreaterThan(d.maxBlocks!);
+  }
 });

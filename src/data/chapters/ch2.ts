@@ -1,5 +1,5 @@
 import type { Chapter } from '../schema';
-import { gemTrail, brokenRepeat } from './ch12More';
+import { gemTrail, brokenRepeat, twoRepeats } from './ch12More';
 
 export const ch2: Chapter = {
   id: 'ch2',
@@ -255,7 +255,8 @@ export const ch2: Chapter = {
       "hint": "한 변은 앞으로 두 번이에요.\n변을 다 가면 오른쪽으로 돌아요.",
       "explain": "네 변이 똑같아서 반복 하나로 그렸어요.\n되풀이 동굴 안쪽이 열렸어요."
     }
-  }
+  },
+  twoRepeats,
 ],
     },
     {

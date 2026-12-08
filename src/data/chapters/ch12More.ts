@@ -64,3 +64,16 @@ export const brokenRepeat = {
     explain: '안쪽 순서가 맞아도 횟수가 적으면\n깃발까지 가지 못해요.',
   },
 } satisfies Mission;
+
+export const twoRepeats = {
+  id: 'ch2-p3-x1', kind: 'blockCode', title: '두 반복 벽화', npc: 'explorer',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '계단 끝에 곧은 길이 이어져요.\n점선 칸을 모두 칠해요.',
+    grid: ['S.#####', '#..####', '##..###', '###....'],
+    paint: ['xx.....', '.xx....', '..xx...', '...xxxx'],
+    palette: ['up', 'down', 'left', 'right'], allowRepeat: true, optimal: 5, maxBlocks: 5,
+    hint: '무늬를 두 부분으로 나눠 봐요.\n각 부분에서 어떤 걸음이 되풀이될까요?',
+    explain: '계단과 곧은 길의 걸음이 달라요.\n각각 묶어 차례로 반복해요.',
+  },
+} satisfies Mission;
