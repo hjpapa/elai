@@ -106,7 +106,7 @@ export class PromptMission implements MissionEngine {
         bonus: this.firstTryPerfect && (!this.clarify || this.clarify.stars(this.best) === 3) ? '한 번에 성공! 주문서 장인' : undefined,
         process: this.cards.length
           ? { kind: 'criteria', pickTries: this.pickTries, asks: this.attempts, predicted: { ...this.predicted }, checked: { ...this.checked } }
-          : undefined,
+          : this.clarify?.process(),
       }),
     );
     clear(this.out);

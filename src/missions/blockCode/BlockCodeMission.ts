@@ -5,6 +5,7 @@ import { ProgramEditor } from '../../ui/programEditor';
 import { GridEnv, type GridFrame, type GridOutcome } from '../core/gridEnv';
 import { countBlocks, run } from '../core/interpreter';
 import type { MissionContext, MissionEngine, Stars } from '../core/types';
+import { CodeRunLog } from './runLog';
 
 const ROTATE: Record<Dir, number> = { up: 0, right: 90, down: 180, left: 270 };
 const DIR_NAME: Record<Dir, string> = { up: '위', right: '오른', down: '아래', left: '왼' };
@@ -41,6 +42,8 @@ export class BlockCodeMission implements MissionEngine {
   private attempts = 0;
   private hints = 0;
   private fails = 0;
+  /** 교사 페이지 과정 기록(▶ 실행, 한 단계씩, 처음 결과, 고치기 전에 먼저 실행했는지) */
+  private log!: CodeRunLog;
   private busy = false;
   private alive = true;
   /** 한 단계씩 실행할 때의 기록 */
@@ -58,7 +61,9 @@ export class BlockCodeMission implements MissionEngine {
       { palette: d.palette, allowRepeat: d.allowRepeat, allowIf: d.allowIf, maxBlocks: d.maxBlocks, optimal: d.optimal },
       d.initialProgram ?? [],
     );
+    this.log = new CodeRunLog(!!d.initialProgram);
     this.editor.onChange(() => {
+      this.log.edit();
       this.trace = null;
       this.resetBoard();
     });
@@ -218,6 +223,7 @@ export class BlockCodeMission implements MissionEngine {
     this.resetBoard();
     this.attempts++;
     const { frames, outcome } = this.compute();
+    this.log.ran(outcome, false);
     for (const f of frames) {
       if (!this.alive) return;
       this.showFrame(f);
@@ -235,6 +241,7 @@ export class BlockCodeMission implements MissionEngine {
       this.resetBoard();
       this.attempts++;
       this.trace = { ...this.compute(), at: 0 };
+      this.log.ran(this.trace.outcome, true);
     }
     const t = this.trace;
     if (t.at < t.frames.length) {
@@ -252,11 +259,12 @@ export class BlockCodeMission implements MissionEngine {
     if (outcome === 'success') {
       this.editor.highlight(null);
       this.ctx.sfx('success');
-      const stars = starsFor(countBlocks(this.editor.value), this.data.optimal);
+      const blocks = countBlocks(this.editor.value);
+      const stars = starsFor(blocks, this.data.optimal);
       this.talk(this.data.paint ? '무늬가 똑같아요! 잘 그렸어요.' : stars === 3 ? '도착! 가장 짧은 프로그램이에요!' : '도착! 블록을 더 줄일 수 있을까요?', 'good');
       this.setBusy(true);
       await sleep(900);
-      if (this.alive) this.ctx.finish({ success: true, stars, attempts: this.attempts, hints: this.hints });
+      if (this.alive) this.ctx.finish({ success: true, stars, attempts: this.attempts, hints: this.hints, process: this.log.record(blocks, this.data.optimal) });
       return;
     }
     this.fails++;

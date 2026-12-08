@@ -2,7 +2,10 @@
  * 생각 과정 기록: 엔진이 세는 도구와, 저장에서 읽을 때 모양을 확인하는 도구예요.
  * 기록은 학생 기기에서 올라오니 교사 페이지와 게임 모두 cleanProcess를 거쳐서 써요.
  */
-import type { ProcessRecord, Tally } from '../../data/schema';
+import type { CodeOutcome, ProcessRecord, Tally } from '../../data/schema';
+
+/** 블록 퍼즐 결과로 받는 값(저장에서 읽을 때 확인해요) */
+export const CODE_OUTCOMES: readonly CodeOutcome[] = ['success', 'wrongPaint', 'bump', 'notReached', 'missingGems', 'tooLong'];
 
 export const emptyTally = (): Tally => ({ right: 0, total: 0 });
 
@@ -45,6 +48,18 @@ function cleanRecord(raw: unknown): ProcessRecord | null {
     const unsupported = cleanTally(r.unsupported);
     if (!isCount(checks) || !first || !unsupported || unsupported.total > first.total) return null;
     return { kind: 'factCheck', checks, first, unsupported, ...base };
+  }
+  if (r.kind === 'code') {
+    const { runs, stepRuns, first, blocks, optimal, ranFirst } = r;
+    if (!isCount(runs) || !isCount(stepRuns) || runs + stepRuns < 1 || !CODE_OUTCOMES.includes(first as CodeOutcome)) return null;
+    if (!isCount(blocks) || blocks < 1 || !isCount(optimal) || optimal < 1 || (ranFirst !== undefined && typeof ranFirst !== 'boolean')) return null;
+    const code = { kind: 'code' as const, runs, stepRuns, first: first as CodeOutcome, blocks, optimal };
+    return typeof ranFirst === 'boolean' ? { ...code, ranFirst, ...base } : { ...code, ...base };
+  }
+  if (r.kind === 'clarify') {
+    const { questions, extra, privacy, reset } = r;
+    if (!isCount(questions) || !isCount(extra) || extra > questions || !isCount(privacy) || typeof reset !== 'boolean') return null;
+    return { kind: 'clarify', questions, extra, privacy, reset, ...base };
   }
   return null;
 }

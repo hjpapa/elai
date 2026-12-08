@@ -1,5 +1,5 @@
 import { composePromptImage } from './image';
-import type { PromptCase, PromptCheck, PromptData, PromptFollowUp, PromptOption, PromptQuality, PromptRender, PromptSlotId } from '../../data/schema';
+import type { MissionProcess, PromptCase, PromptCheck, PromptClarifyQuestion, PromptData, PromptFollowUp, PromptOption, PromptQuality, PromptRender, PromptSlotId } from '../../data/schema';
 import type { Stars } from '../core/types';
 
 /** 칸별로 고른 선택지 id(비우면 undefined) */
@@ -162,6 +162,17 @@ export function clarifyState(data: PromptData, picked: readonly string[]) {
 
 export function clarifyStars(order: Stars, extra: boolean, privacy: boolean, reset: boolean): Stars {
   return Math.min(order, Math.max(1, 3 - Number(extra) - Number(privacy) - Number(reset))) as Stars;
+}
+
+/** 되묻기 과정 기록(교사 페이지): 고른 질문 종류를 고른 차례대로 받아 세요. 질문 다시 하기 전에 고른 것도 세요. */
+export function clarifyProcess(picks: readonly PromptClarifyQuestion['kind'][], reset: boolean): Extract<MissionProcess, { kind: 'clarify' }> {
+  return {
+    kind: 'clarify',
+    questions: picks.filter((k) => k !== 'privacy').length,
+    extra: picks.filter((k) => k === 'extra').length,
+    privacy: picks.filter((k) => k === 'privacy').length,
+    reset,
+  };
 }
 
 /* ── 기준표 ── */

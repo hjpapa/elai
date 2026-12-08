@@ -5,17 +5,30 @@ import { freshSave, GameState } from '../src/game/rpg/state';
 import { cleanProcess } from '../src/missions/core/process';
 import type { MissionResult } from '../src/missions/core/types';
 import { claimRight, evaluateFactCheck, newlyAnswered, NO_SOURCE, type FactCheckAnswer } from '../src/missions/factCheck/evaluate';
-import { markMatches } from '../src/missions/prompt/evaluate';
-import { processCsvCells, processDetail, processLine, recordsProcess } from '../src/teacher/process';
+import { clarifyProcess, markMatches } from '../src/missions/prompt/evaluate';
+import { CodeRunLog } from '../src/missions/blockCode/runLog';
+import { CODE_OUTCOMES } from '../src/missions/core/process';
+import { CODE_OUTCOME_TEXT, processCsvCells, processDetail, processLine, recordsProcess } from '../src/teacher/process';
 
 const criteria: MissionProcess = { kind: 'criteria', pickTries: 2, asks: 2, predicted: { right: 4, total: 6 }, checked: { right: 6, total: 6 } };
 const diagnose: MissionProcess = { kind: 'diagnose', causeTries: 2, fixes: 3, vague: 1 };
 const facts: MissionProcess = { kind: 'factCheck', checks: 2, first: { right: 6, total: 8 }, unsupported: { right: 1, total: 2 } };
+const code: MissionProcess = { kind: 'code', runs: 2, stepRuns: 1, first: 'bump', blocks: 7, optimal: 6 };
+const debug: MissionProcess = { kind: 'code', runs: 1, stepRuns: 2, first: 'bump', blocks: 6, optimal: 6, ranFirst: true };
+const clarify: MissionProcess = { kind: 'clarify', questions: 4, extra: 1, privacy: 1, reset: false };
 const AT = '2026-12-01T01:02:03.000Z';
 
 describe('생각 과정 기록 읽기(cleanProcess)', () => {
-  it('세 가지 기록을 그대로 읽어요', () => {
-    const raw = { 'ch7-p2-m1': { ...criteria, at: AT }, 'ch7-p2-m3': { ...diagnose, at: AT, replay: true }, 'ch7-boss-m1': { ...facts, at: AT } };
+  it('다섯 가지 기록을 그대로 읽어요', () => {
+    const raw = {
+      'ch7-p2-m1': { ...criteria, at: AT },
+      'ch7-p2-m3': { ...diagnose, at: AT, replay: true },
+      'ch7-boss-m1': { ...facts, at: AT },
+      'ch1-p1-m2': { ...code, at: AT },
+      'ch1-p3-m1': { ...debug, at: AT },
+      'ch1-p3-m2': { ...debug, ranFirst: false, at: AT },
+      'ch7-p3-x2': { ...clarify, at: AT },
+    };
     expect(cleanProcess(raw)).toEqual(raw);
   });
 
@@ -33,6 +46,16 @@ describe('생각 과정 기록 읽기(cleanProcess)', () => {
       'ch7-j': [diagnose],
       'ch7-k': '원인 1번 만에',
       'CH7 이상한 id': { ...diagnose, at: AT },
+      'ch1-a': { ...code, at: AT, first: 'crash' },
+      'ch1-b': { ...code, at: AT, runs: 0, stepRuns: 0 },
+      'ch1-c': { ...code, at: AT, blocks: 0 },
+      'ch1-d': { ...code, at: AT, optimal: 2.5 },
+      'ch1-e': { ...code, at: AT, ranFirst: 'yes' },
+      'ch1-f': { ...code, at: AT, stepRuns: -1 },
+      'ch7-l': { ...clarify, at: AT, extra: 5 },
+      'ch7-m': { ...clarify, at: AT, reset: 'no' },
+      'ch7-n': { ...clarify, at: AT, privacy: -1 },
+      'ch7-o': { ...clarify, at: AT, questions: 1000 },
     };
     expect(cleanProcess(bad)).toEqual({});
   });
@@ -130,6 +153,41 @@ describe('사실 확인 첫 판단 세기', () => {
   });
 });
 
+describe('블록 퍼즐 과정 세기', () => {
+  it('▶ 실행과 한 단계씩을 따로 세고, 처음 실행한 결과를 남겨요', () => {
+    const log = new CodeRunLog(false);
+    log.edit();
+    log.ran('notReached', true);
+    log.ran('bump', false);
+    log.ran('success', false);
+    expect(log.record(7, 6)).toEqual({ kind: 'code', runs: 2, stepRuns: 1, first: 'notReached', blocks: 7, optimal: 6 });
+  });
+
+  it('디버깅 미션은 고치기 전에 먼저 실행했는지 남기고, 실행한 뒤의 고침은 상관없어요', () => {
+    const first = new CodeRunLog(true);
+    first.ran('bump', false);
+    first.edit();
+    first.ran('success', true);
+    expect(first.record(6, 6)).toMatchObject({ ranFirst: true, first: 'bump', runs: 1, stepRuns: 1 });
+    const edited = new CodeRunLog(true);
+    edited.edit();
+    edited.ran('success', false);
+    expect(edited.record(6, 6)).toMatchObject({ ranFirst: false, first: 'success' });
+  });
+
+  it('엔진의 결과 이름은 모두 저장에서 읽을 수 있고 선생님 말이 있어요', () => {
+    expect(Object.keys(CODE_OUTCOME_TEXT).sort()).toEqual([...CODE_OUTCOMES].sort());
+  });
+});
+
+describe('되묻기 과정 세기', () => {
+  it('질문 다시 하기 전에 고른 질문도 세고, 개인정보 질문은 따로 세요', () => {
+    expect(clarifyProcess(['key', 'privacy', 'extra', 'key'], false)).toEqual({ kind: 'clarify', questions: 3, extra: 1, privacy: 1, reset: false });
+    expect(clarifyProcess(['extra', 'extra', 'key', 'key', 'key'], true)).toEqual({ kind: 'clarify', questions: 5, extra: 2, privacy: 0, reset: true });
+    expect(clarifyProcess([], false)).toEqual({ kind: 'clarify', questions: 0, extra: 0, privacy: 0, reset: false });
+  });
+});
+
 describe('교사 페이지 과정 줄', () => {
   it('짧은 줄과 자세한 설명을 보여 줘요', () => {
     expect(processLine({ ...criteria, at: AT })).toBe('예상 4/6·판단 6/6');
@@ -142,21 +200,35 @@ describe('교사 페이지 과정 줄', () => {
     expect(processDetail({ ...diagnose, at: AT, replay: true })).toContain('다시 한 판');
   });
 
+  it('코딩·되묻기 기록도 짧은 줄과 자세한 설명이 있어요', () => {
+    expect(processLine({ ...code, at: AT })).toBe('첫 실행 부딪힘 · 한 단계씩 1');
+    expect(processLine({ ...debug, at: AT })).toBe('먼저 실행 · 한 단계씩 2');
+    expect(processLine({ ...debug, ranFirst: false, at: AT, replay: true })).toBe('실행 전 고침 · 한 단계씩 2 (다시)');
+    expect(processLine({ ...clarify, at: AT })).toBe('질문 4·곁가지 1·개인정보 1');
+    expect(processLine({ ...clarify, reset: true, at: AT })).toBe('질문 4·곁가지 1·개인정보 1·다시 묻기');
+    expect(processDetail({ ...code, at: AT })).toBe('▶ 실행 2번 · 한 단계씩 1번 · 처음 실행한 결과: 부딪힘 · 성공한 프로그램 블록 7개(가장 짧은 풀이 6개)');
+    expect(processDetail({ ...debug, at: AT })).toContain('고치기 전에 먼저 실행해 봄');
+    expect(processDetail({ ...clarify, reset: true, at: AT })).toBe('의뢰인에게 물은 질문 4번(곁가지 질문 1번) · 개인정보 질문을 고른 횟수 1번 · 질문 다시 하기를 씀');
+  });
+
   it('CSV 과정 칸은 미션 순서대로이고, 기록이 없으면 빈칸이에요', () => {
     const missions = ['ch7-p2-m1', 'ch7-p2-m3', 'ch7-boss-m1'].map((id) => getMission(id)!.mission);
     const cells = processCsvCells(missions, { 'ch7-boss-m1': { ...facts, at: AT }, 'ch7-p2-m1': { ...criteria, at: AT } });
     expect(cells).toEqual([processDetail({ ...criteria, at: AT }), '', processDetail({ ...facts, at: AT })]);
   });
 
-  it('기준표·원인 찾기·사실 확인 미션만 과정 열이 생겨요', () => {
+  it('블록 퍼즐·기준표·원인 찾기·사실 확인·되묻기 미션만 과정 열이 생겨요', () => {
     const ids = allMissions().filter((e) => recordsProcess(e.mission)).map((e) => e.mission.id);
-    expect(ids).toEqual(expect.arrayContaining(['ch7-p2-m1', 'ch7-p2-m2', 'ch7-p2-m3', 'ch7-boss-m1', 'ch8-p3-m1']));
+    expect(ids).toEqual(expect.arrayContaining(['ch1-p1-m1', 'ch1-p3-m1', 'ch2-p3-m2', 'ch3-p1-x1', 'ch7-p2-m1', 'ch7-p2-m2', 'ch7-p2-m3', 'ch7-p3-x2', 'ch7-boss-m1', 'ch8-p3-m1']));
     for (const id of ids) {
       const mission = getMission(id)!.mission;
-      const ok = mission.kind === 'factCheck' || (mission.kind === 'prompt' && !mission.data?.cases && (!!mission.data?.diagnose || !!mission.data?.criteria));
+      const ok = mission.kind === 'factCheck' || mission.kind === 'blockCode'
+        || (mission.kind === 'prompt' && !mission.data?.cases && (!!mission.data?.diagnose || !!mission.data?.criteria || !!mission.data?.clarify));
       expect(ok, id).toBe(true);
     }
-    // 여러 의뢰·되묻기·예시 카드 미션은 과정 기록이 없어요.
-    for (const id of ['ch7-p2-x1', 'ch7-p2-x2', 'ch7-p2-x3', 'ch7-p3-x2', 'ch7-p3-m1']) expect(ids, id).not.toContain(id);
+    // 모든 블록 퍼즐은 과정 열이 있어요.
+    for (const { mission } of allMissions()) if (mission.kind === 'blockCode' && mission.data) expect(ids, mission.id).toContain(mission.id);
+    // 여러 의뢰·예시 카드·주문서 틀 미션과 기본 주문서 미션은 과정 기록이 없어요.
+    for (const id of ['ch7-p2-x1', 'ch7-p2-x2', 'ch7-p2-x3', 'ch7-p3-m1']) expect(ids, id).not.toContain(id);
   });
 });

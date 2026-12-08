@@ -609,11 +609,18 @@ export interface Tally {
  * - criteria(기준표): 조건 고르기 시도, 부탁 횟수, 부탁 전 예상과 젠의 판정이 같은 조건, 학생 확인과 판정이 같은 조건(부탁마다 더해요)
  * - diagnose(원인 찾기): 문제 칸을 찾기까지 시도, 고쳐 묻기 횟수, 그중 막연한 말
  * - factCheck(사실 확인): 확인 횟수, 문장마다 처음 낸 판단과 근거가 맞은 수, 그중 자료에 없는 말
+ * - code(블록 퍼즐): ▶ 실행 횟수, '한 단계씩'으로 실행한 횟수, 처음 실행한 프로그램의 결과, 성공한 프로그램의 블록 수와 가장 짧은 풀이,
+ *   고장 난 프로그램을 고치는 미션이면 고치기 전에 먼저 실행해 봤는지(ranFirst)
+ * - clarify(되묻기): 의뢰인에게 물은 질문 수(다시 묻기 전 것도 세요), 그중 곁가지 질문, 고른 개인정보 질문, 질문 다시 하기를 썼는지
  */
 export type MissionProcess =
   | { kind: 'criteria'; pickTries: number; asks: number; predicted: Tally; checked: Tally }
   | { kind: 'diagnose'; causeTries: number; fixes: number; vague: number }
-  | { kind: 'factCheck'; checks: number; first: Tally; unsupported: Tally };
+  | { kind: 'factCheck'; checks: number; first: Tally; unsupported: Tally }
+  | { kind: 'code'; runs: number; stepRuns: number; first: CodeOutcome; blocks: number; optimal: number; ranFirst?: boolean }
+  | { kind: 'clarify'; questions: number; extra: number; privacy: number; reset: boolean };
+/** 블록 퍼즐을 실행한 결과(미션 엔진의 GridOutcome과 같아요) */
+export type CodeOutcome = 'success' | 'wrongPaint' | 'bump' | 'notReached' | 'missingGems' | 'tooLong';
 /** 저장한 과정 기록: 미션마다 처음 끝낸 판 하나예요. replay는 기록을 모으기 전에 끝낸 미션을 다시 한 판이에요. */
 export type ProcessRecord = MissionProcess & { at: string; replay?: true };
 export interface SaveData {

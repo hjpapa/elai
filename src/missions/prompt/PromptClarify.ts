@@ -1,7 +1,7 @@
-import type { PromptData } from '../../data/schema';
+import type { MissionProcess, PromptClarifyQuestion, PromptData } from '../../data/schema';
 import type { Stars } from '../core/types';
 import { h, lines } from '../../ui/dom';
-import { clarifyState, clarifyStars } from './evaluate';
+import { clarifyProcess, clarifyState, clarifyStars } from './evaluate';
 
 export class PromptClarify {
   readonly el = h('section', { class: 'order-slot' });
@@ -9,6 +9,8 @@ export class PromptClarify {
   private reset = false;
   private usedExtra = false;
   private message = '';
+  /** 고른 질문의 종류(질문 다시 하기로 지워도 남아요, 교사 페이지 과정 기록) */
+  private history: PromptClarifyQuestion['kind'][] = [];
 
   constructor(private readonly data: PromptData, private readonly request: HTMLElement) {
     this.draw();
@@ -24,6 +26,11 @@ export class PromptClarify {
   stars(order: Stars): Stars {
     const state = clarifyState(this.data, this.picked);
     return clarifyStars(order, this.usedExtra, state.privacy, this.reset);
+  }
+
+  /** 교사 페이지 과정 기록 */
+  process(): MissionProcess {
+    return clarifyProcess(this.history, this.reset);
   }
 
   reductionReason(order: Stars): string | undefined {
@@ -49,6 +56,7 @@ export class PromptClarify {
         disabled: this.picked.includes(q.id) || (q.kind !== 'privacy' && state.full),
         onclick: () => {
           this.picked.push(q.id);
+          this.history.push(q.kind);
           if (q.kind === 'extra') this.usedExtra = true;
           this.message = q.feedback;
           this.draw();
