@@ -72,7 +72,7 @@ export const forest: MapDef = {
       talk: ['다리 건너에 숲 미로가 있어요.\n순서도 지도를 가방에 챙겨요.', '디버깅은 틀린 곳을 고치는 일이에요.\n한 단계씩 살피면 찾기 쉬워요.', '틀린 곳을 찾았다면 잘한 거예요.\n고친 뒤 다시 실행해 봐요.', '제가 처음 그린 지도엔 다리가 없었어요.\n직접 걸어 보고 고쳤지요.'],
       when: { mission: 'ch1-p2-m2' },
     },
-    { id: 'chef', type: 'npc', at: { x: 5, y: 13 }, npc: 'chef', missions: ['ch1-p2-m1', 'ch1-p2-m2'], talk: ['빵 위에 잼, 그 위에 바나나예요.\n요리에도 순서가 있어요.', '순서를 그림으로 나타내면\n순서도가 돼요. 화살표를 따라가요.', '로비와 나눠 먹을 간식을 만들어요.\n먼저 손부터 깨끗이 씻어요.', '잼 뚜껑을 닫고 숟가락을 찾아요.\n어라, 제 차례가 꼬였네요!'] },
+    { id: 'chef', type: 'npc', at: { x: 5, y: 13 }, npc: 'chef', missions: ['ch1-p2-m1', 'ch1-p2-m2', 'ch1-p2-x1'], talk: ['빵 위에 잼, 그 위에 바나나예요.\n요리에도 순서가 있어요.', '순서를 그림으로 나타내면\n순서도가 돼요. 화살표를 따라가요.', '로비와 나눠 먹을 간식을 만들어요.\n먼저 손부터 깨끗이 씻어요.', '잼 뚜껑을 닫고 숟가락을 찾아요.\n어라, 제 차례가 꼬였네요!'] },
     { id: 'bridge-broken', type: 'prop', at: { x: 13, y: 9 }, sprite: 'prop-bridge-broken', solid: true, when: { notMission: 'ch1-p3-m2' } },
     { id: 'slime-a', type: 'mob', at: { x: 10, y: 17 }, mob: 'vineSlime', wander: 2 },
     { id: 'slime-b', type: 'mob', at: { x: 20, y: 16 }, mob: 'vineSlime', wander: 2 },
