@@ -55,3 +55,18 @@ export const waveRecords = {
     explain: '기록한 횟수는 표에서 알 수 있어요.\n까닭과 다른 항구는 더 조사해야 해요.',
   },
 } satisfies Mission;
+
+export const fruitPixels = {
+  id: 'ch5-p1-x1', kind: 'classify', title: '사과와 토마토 픽셀', npc: 'researcher',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '두 그림 모두 숫자 1인 칸을 켜요.\n사과와 토마토가 어디서 달라질까요?',
+    mode: 'pixels', groups: [],
+    cards: [
+      { id: 'apple', label: '사과', group: '', features: ['00100', '01110', '11111', '11111', '01110'] },
+      { id: 'tomato', label: '토마토', group: '', features: ['01010', '01110', '11111', '11111', '01110'] },
+    ],
+    hint: '아래 네 줄을 먼저 맞춰 봐요.\n맨 윗줄에서 켤 칸을 다시 살펴요.',
+    explain: '두 그림은 맨 윗줄만 달라요.\n그 줄이 두 그림을 구별하는 특징이에요.',
+  },
+} satisfies Mission;

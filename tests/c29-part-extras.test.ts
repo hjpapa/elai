@@ -4,10 +4,11 @@ import { MAPS } from '../src/data/maps';
 import type { Block, BlockCodeData, Cmd } from '../src/data/schema';
 import { GridEnv } from '../src/missions/core/gridEnv';
 import { countBlocks, run } from '../src/missions/core/interpreter';
-import { evaluateGroups, hasSortReasons } from '../src/missions/classify/evaluate';
+import { evaluateGroups, evaluatePixels, hasSortReasons } from '../src/missions/classify/evaluate';
 import { searchGrid } from '../src/missions/classify/search';
 
 const cases = [
+  ['ch5-p1-x1','researcher','researcher'],
   ['ch4-p2-x1','harborKeeper','keeper'],
   ['ch4-p1-x1','harborKeeper','keeper'],
   ['ch3-p2-x1','guide','guide'],
@@ -143,4 +144,22 @@ it('기록에서 횟수·합계·차이는 읽을 수 있어요', () => {
   checkSort('ch4-p2-x1');
   const d = classifyData('ch4-p2-x1');
   expect(d.cards.filter(c => c.group === 'can').map(c => c.id)).toEqual(['most', 'total', 'difference']);
+});
+
+it('몸통이 같은 두 그림은 맨 윗줄까지 각각 맞춰야 해요', () => {
+  const d = classifyData('ch5-p1-x1');
+  expect(d.mode).toBe('pixels');
+  expect(d.groups).toEqual([]);
+  expect(d.cards).toHaveLength(2);
+  const [a, b] = d.cards;
+  for (const c of d.cards) {
+    expect(c.features).toHaveLength(5);
+    for (const row of c.features) expect(row).toMatch(/^[01]{5}$/);
+  }
+  expect(a.features[0]).not.toBe(b.features[0]);
+  expect(a.features.slice(1)).toEqual(b.features.slice(1));
+  const apple = a.features.join(''), tomato = b.features.join('');
+  expect(evaluatePixels(d, { [a.id]: apple, [b.id]: tomato })).toBe(true);
+  for (const wrong of [{ [a.id]: apple }, { [b.id]: tomato }, { [a.id]: tomato, [b.id]: apple }])
+    expect(evaluatePixels(d, wrong)).toBe(false);
 });

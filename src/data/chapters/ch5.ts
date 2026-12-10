@@ -1,4 +1,5 @@
 import type { Chapter } from '../schema';
+import { fruitPixels } from './ch345More';
 
 export const ch5: Chapter = {
   id: 'ch5',
@@ -89,7 +90,8 @@ export const ch5: Chapter = {
         }
       ]
     }
-  }
+  },
+  fruitPixels,
 ],
     },
     {
