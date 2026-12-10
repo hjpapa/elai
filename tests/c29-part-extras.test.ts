@@ -8,10 +8,11 @@ import { evaluateGroups, evaluatePixels, hasSortReasons } from '../src/missions/
 import { searchGrid } from '../src/missions/classify/search';
 
 const cases = [
-  ['ch5-p1-x1','researcher','researcher'],
-  ['ch4-p2-x1','harborKeeper','keeper'],
-  ['ch4-p1-x1','harborKeeper','keeper'],
-  ['ch3-p2-x1','guide','guide'],
+  ['ch5-p2-x1', 'researcher', 'researcher'],
+  ['ch5-p1-x1', 'researcher', 'researcher'],
+  ['ch4-p2-x1', 'harborKeeper', 'keeper'],
+  ['ch4-p1-x1', 'harborKeeper', 'keeper'],
+  ['ch3-p2-x1', 'guide', 'guide'],
   ['ch1-p1-x1', 'ranger', 'ranger-a'],
 ] as const;
 
@@ -34,7 +35,15 @@ it.each(cases)('%s의 파트·NPC·보상과 학습 문구가 맞아요', (id, n
   expect(owners.map(o => o.id)).toEqual([objectId]);
   expect(allMissions().filter(e => e.mission.title === mission.title)).toHaveLength(1);
   if (mission.kind !== 'blockCode' && mission.kind !== 'classify') throw Error(id);
-  for (const key of ['intro', 'hint', 'explain'] as const) shortText(mission.data![key]);
+  for (const key of ['intro', 'hint', 'explain'] as const) {
+    const text = mission.data![key];
+    shortText(text);
+    for (const { mission: other } of allMissions()) {
+      if (other.id !== id && other.data && key in other.data) {
+        expect(Reflect.get(other.data, key)).not.toBe(text);
+      }
+    }
+  }
 });
 
 function blockData(id: string) {
@@ -162,4 +171,19 @@ it('몸통이 같은 두 그림은 맨 윗줄까지 각각 맞춰야 해요', ()
   expect(evaluatePixels(d, { [a.id]: apple, [b.id]: tomato })).toBe(true);
   for (const wrong of [{ [a.id]: apple }, { [b.id]: tomato }, { [a.id]: tomato, [b.id]: apple }])
     expect(evaluatePixels(d, wrong)).toBe(false);
+});
+
+it('여섯 이름표를 규칙으로 다시 읽으면 양방향 실수가 나와요', () => {
+  checkSort('ch5-p2-x1');
+  const errors = new Set<string>();
+  for (const c of classifyData('ch5-p2-x1').cards) {
+    const match = /^높이 ([1-37-9]), 점 ([1-37-9]) → (친구|장난꾸러기)$/.exec(c.label);
+    expect(match).not.toBeNull();
+    const [, h, spots, label] = match!;
+    expect(Number(h) <= 3).toBe(Number(spots) <= 3);
+    const expected = Number(h) <= 3 ? '친구' : '장난꾸러기';
+    expect(c.group).toBe(expected === label ? 'right' : 'wrong');
+    if (label !== expected) errors.add(expected);
+  }
+  expect(errors).toEqual(new Set(['친구', '장난꾸러기']));
 });

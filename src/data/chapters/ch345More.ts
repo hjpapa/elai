@@ -70,3 +70,23 @@ export const fruitPixels = {
     explain: '두 그림은 맨 윗줄만 달라요.\n그 줄이 두 그림을 구별하는 특징이에요.',
   },
 } satisfies Mission;
+
+export const recheckLabels = {
+  id: 'ch5-p2-x1', kind: 'classify', title: '이름표 다시 보기', npc: 'researcher',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '높이와 점이 1~3이면 친구예요.\n둘 다 7~9이면 장난꾸러기예요.',
+    mode: 'sort',
+    groups: [{ id: 'right', label: '맞게 붙었어요' }, { id: 'wrong', label: '잘못 붙었어요' }],
+    cards: [
+      { id: 'smallA', label: '높이 2, 점 1 → 친구', group: 'right', features: [], reason: '두 값이 모두 작아 친구가 맞아요.' },
+      { id: 'largeA', label: '높이 8, 점 9 → 친구', group: 'wrong', features: [], reason: '두 값이 모두 커서 장난꾸러기예요.' },
+      { id: 'largeB', label: '높이 7, 점 8 → 장난꾸러기', group: 'right', features: [], reason: '둘 다 7~9라서 이름표와 맞아요.' },
+      { id: 'smallB', label: '높이 1, 점 3 → 장난꾸러기', group: 'wrong', features: [], reason: '높이와 점이 1~3이라서 친구예요.' },
+      { id: 'smallC', label: '높이 3, 점 2 → 친구', group: 'right', features: [], reason: '높이도 점도 친구 범위에 들어요.' },
+      { id: 'largeC', label: '높이 9, 점 7 → 친구', group: 'wrong', features: [], reason: '높이와 점을 보면 장난꾸러기여야 해요.' },
+    ],
+    hint: '두 숫자로 먼저 이름을 정해요.\n화살표 뒤 이름과 같은지 봐요.',
+    explain: '틀린 이름표로 배우면 AI도 헷갈려요.\n학습 전에 이름표를 다시 확인해요.',
+  },
+} satisfies Mission;

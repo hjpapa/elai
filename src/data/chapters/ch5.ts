@@ -1,5 +1,5 @@
 import type { Chapter } from '../schema';
-import { fruitPixels } from './ch345More';
+import { fruitPixels, recheckLabels } from './ch345More';
 
 export const ch5: Chapter = {
   id: 'ch5',
@@ -322,7 +322,8 @@ export const ch5: Chapter = {
       "hint": "높이와 점 수가 가까운 것끼리 묶어요.\n묶음 이름보다 함께 모인 것을 봐요.",
       "explain": "이름표 없이 비슷한 것을 묶는 것이\n군집이에요. 이름표 학습과 달라요."
     }
-  }
+  },
+  recheckLabels,
 ],
     },
     {
