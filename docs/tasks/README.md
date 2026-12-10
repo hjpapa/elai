@@ -8,6 +8,13 @@ Claude가 지시서를 쓰고, 사용자가 Codex 앱에서 실행해요.
    > `docs/tasks/codex-01-assets.md` 지시서대로 작업해 줘. `AGENTS.md` 규칙을 지켜 줘.
 3. Codex가 끝나면 Claude에게 "C1 끝났어"처럼 알려 주세요. Claude가 검토하고, 테스트한 뒤 커밋·머지해요.
 
+### 남은 여섯 파트 더 해 보기(C29, 2026-12-10, 대기)
+C28까지 선택 미션이 없던 여섯 파트(1장 길 잃은 로비, 3장 센서 로봇, 4장 데이터 모으기·표와 그래프, 5장 컴퓨터의 눈·이름표 붙이기)에 하나씩 넣어서 1~8장의 모든 파트에 '더 해 보기'가 생겨요: 지름길 찾기, 양쪽으로 꺾인 길, 필요한 데이터 고르기, 기록으로 알 수 있는 것, 사과와 토마토 픽셀, 이름표 다시 보기. 지금 엔진만 쓰고 자료·테스트·글을 Codex가 만들어요. 두 블록 퍼즐의 예시는 Claude가 우회 풀이까지 확인해 두었어요.
+
+| 여는 폴더(브랜치) | 부탁할 말 |
+|---|---|
+| `C:\code\elai-wt\codex-29`(`codex/29-part-extras`) | `docs/tasks/codex-29-part-extras.md`와 `docs/tasks/codex-22-24-common.md`대로 1단계부터 차례로 진행하고, 단계마다 커밋해 줘. `AGENTS.md` 규칙을 지켜 줘. |
+
 ### 1·2장 더 해 보기(C28, 2026-12-08, 완료)
 3~4학년이 하는 1·2장에도 먼저 끝낸 학생이 더 해 볼 선택 미션을 파트마다 하나씩 넣어요: 김밥 순서도, 버그 두 개, 세 걸음 보석 길, 고장 난 반복, 두 반복 벽화. 지금 엔진만 쓰고 자료·테스트·글을 Codex가 만들었어요. 교사 페이지의 코딩 과정 기록은 Claude가 따로 만들었어요. 2026-12-08에 main에 합쳐 배포했고(`030a824`), Claude가 같은 날 검토했어요.
 
@@ -154,6 +161,7 @@ Codex 앱에서 `C:\code\elai-wt\codex-12`(브랜치 `codex/12-hires-chapters`)�
 | C26 | [codex-26-ch7-more-prompt.md](codex-26-ch7-more-prompt.md) — 7장 더 해 보기: 여러 의뢰·글투 엔진, 같은 안내 다른 독자, 예시로 부탁하기, 되묻기, 주문서 틀(6단계) | 완료(검토 통과, main 병합·배포 · 기록 [codex-26-progress.md](codex-26-progress.md)) |
 | C27 | [codex-27-ai-judgment.md](codex-27-ai-judgment.md) — AI를 쓰는 판단 더하기: 되묻기 말풍선, 나누기 카드의 까닭, AI에게 맡길까, 한 모습만 그린 젠, 글 속 숨은 부탁(6단계) | 완료(main 병합·배포 `8daef45`, 2026-12-03 검토 통과 · 기록 [codex-27-progress.md](codex-27-progress.md)) |
 | C28 | [codex-28-early-extras.md](codex-28-early-extras.md) — 1·2장 더 해 보기: 김밥 순서도, 버그 두 개, 세 걸음 보석 길, 고장 난 반복, 두 반복 벽화(6단계) | 완료(main 병합·배포 `030a824`, 2026-12-08 검토 통과 · 기록 [codex-28-progress.md](codex-28-progress.md)) |
+| C29 | [codex-29-part-extras.md](codex-29-part-extras.md) — 남은 여섯 파트 더 해 보기: 지름길 찾기, 양쪽으로 꺾인 길, 필요한 데이터 고르기, 기록으로 알 수 있는 것, 사과와 토마토 픽셀, 이름표 다시 보기(7단계) | 대기(작업 폴더 `C:\code\elai-wt\codex-29`) |
 
 고치는 파일이 겹치지 않는 작업은 동시에 돌려도 돼요. 이때는 꼭 **각자의 작업 폴더**를 열어 주세요.
 
