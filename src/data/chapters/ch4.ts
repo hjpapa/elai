@@ -1,4 +1,5 @@
 import type { Chapter } from '../schema';
+import { weatherData } from './ch345More';
 
 export const ch4: Chapter = {
   id: 'ch4',
@@ -185,7 +186,8 @@ export const ch4: Chapter = {
       "hint": "어떤 내용을 담았는지 살펴봐요.\n숫자인지, 글·그림·소리인지 봐요.",
       "explain": "AI는 여러 종류의 데이터를 써요.\n종류를 알면 알맞게 정리할 수 있어요."
     }
-  }
+  },
+  weatherData,
 ],
     },
     {

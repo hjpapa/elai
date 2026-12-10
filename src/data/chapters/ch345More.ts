@@ -15,3 +15,23 @@ export const doubleTurn = {
     explain: '앞이 막히면 옆길도 살펴요.\n두 번 물으면 돌 방향을 정할 수 있어요.',
   },
 } satisfies Mission;
+
+export const weatherData = {
+  id: 'ch4-p1-x1', kind: 'classify', title: '필요한 데이터 고르기', npc: 'harborKeeper',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '내일 날씨에 배를 띄워도 될까요?\n답을 찾는 데 쓸 자료를 골라요.',
+    mode: 'sort',
+    groups: [{ id: 'need', label: '필요해요' }, { id: 'skip', label: '필요 없어요' }],
+    cards: [
+      { id: 'wind', label: '내일 바람의 세기', group: 'need', features: [], reason: '센 바람은 배를 흔들 수 있어요.' },
+      { id: 'letters', label: '배 이름의 글자 수', group: 'skip', features: [], reason: '이름 길이는 바다 날씨와 관계없어요.' },
+      { id: 'waves', label: '내일 예상 파도 높이', group: 'need', features: [], reason: '높은 파도는 항해를 어렵게 해요.' },
+      { id: 'crew', label: '선원들의 이름', group: 'skip', features: [], reason: '날씨와 관계없는 이름처럼\n필요 없는 개인 정보는 모으지 않아요.' },
+      { id: 'storm', label: '내일 바다의 천둥 예보', group: 'need', features: [], reason: '천둥 예보는 폭풍 위험을 알려 줘요.' },
+      { id: 'price', label: '어제 시장의 생선값', group: 'skip', features: [], reason: '어제 생선값은 내일 날씨 예보가 아니에요.' },
+    ],
+    hint: '내일 바다에서 위험할지 살펴요.\n어떤 자료가 그 판단을 도울까요?',
+    explain: '먼저 알고 싶은 것을 정해요.\n그 질문에 필요한 자료만 모아요.',
+  },
+} satisfies Mission;

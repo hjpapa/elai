@@ -4,9 +4,11 @@ import { MAPS } from '../src/data/maps';
 import type { Block, BlockCodeData, Cmd } from '../src/data/schema';
 import { GridEnv } from '../src/missions/core/gridEnv';
 import { countBlocks, run } from '../src/missions/core/interpreter';
+import { evaluateGroups, hasSortReasons } from '../src/missions/classify/evaluate';
 import { searchGrid } from '../src/missions/classify/search';
 
 const cases = [
+  ['ch4-p1-x1','harborKeeper','keeper'],
   ['ch3-p2-x1','guide','guide'],
   ['ch1-p1-x1', 'ranger', 'ranger-a'],
 ] as const;
@@ -99,4 +101,39 @@ it('여섯 블록 안에서 명령 사이에 반복 하나만 넣어서는 도�
     }
   }
   check([]);
+});
+
+function classifyData(id: string) {
+  const m = getMission(id)!.mission;
+  if (m.kind !== 'classify') throw Error(id);
+  return m.data!;
+}
+
+function checkSort(id: string) {
+  const d = classifyData(id);
+  expect(d.mode).toBe('sort');
+  expect(d.groups).toHaveLength(2);
+  expect(d.cards).toHaveLength(6);
+  expect(hasSortReasons(d)).toBe(true);
+  const labels = allMissions().flatMap(({ mission: m }) =>
+    m.kind === 'classify' && m.data?.mode === 'sort' && m.id !== id ? m.data.cards.map(c => c.label) : []);
+  const answers = Object.fromEntries(d.cards.map(c => [c.id, c.group]));
+  expect(Object.keys(answers)).toHaveLength(6);
+  expect(new Set(d.cards.map(c => c.label)).size).toBe(6);
+  expect(evaluateGroups(d, answers)).toBe(true);
+  for (const g of d.groups) expect(d.cards.filter(c => c.group === g.id)).toHaveLength(3);
+  for (const c of d.cards) {
+    shortText(c.reason);
+    expect(c.label).not.toContain('\n');
+    expect([...c.label].length).toBeLessThanOrEqual(20);
+    expect(labels).not.toContain(c.label);
+    const other = d.groups.find(g => g.id !== c.group)!;
+    expect(evaluateGroups(d, { ...answers, [c.id]: other.id })).toBe(false);
+  }
+}
+
+it('항해 질문에 필요한 예보 세 장을 골라요', () => {
+  checkSort('ch4-p1-x1');
+  const d = classifyData('ch4-p1-x1');
+  expect(d.cards.filter(c => c.group === 'need').map(c => c.id)).toEqual(['wind', 'waves', 'storm']);
 });
