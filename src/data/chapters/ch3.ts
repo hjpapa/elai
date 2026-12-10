@@ -1,4 +1,5 @@
 import type { Chapter } from '../schema';
+import { doubleTurn } from './ch345More';
 
 export const ch3: Chapter = {
   id: 'ch3',
@@ -181,7 +182,8 @@ export const ch3: Chapter = {
       "hint": "길어진 만큼 블록을 늘릴까요?\n같은 판단을 되풀이해 봐요.",
       "explain": "같은 네 블록을 되풀이해서\n더 긴 길도 끝까지 갔어요."
     }
-  }
+  },
+  doubleTurn,
 ],
     },
     {

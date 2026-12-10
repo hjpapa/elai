@@ -7,6 +7,7 @@ import { countBlocks, run } from '../src/missions/core/interpreter';
 import { searchGrid } from '../src/missions/classify/search';
 
 const cases = [
+  ['ch3-p2-x1','guide','guide'],
   ['ch1-p1-x1', 'ranger', 'ranger-a'],
 ] as const;
 
@@ -54,4 +55,48 @@ it('두 길 모두 깃발에 닿고 아래 지름길만 블록 제한 안에 들
   const blocked = [...d.grid];
   blocked[4] = '.#' + blocked[4].slice(2);
   expect(searchGrid(blocked)!.path.length - 1).toBeGreaterThan(d.maxBlocks!);
+});
+
+const forward = cmd('forward'), left = cmd('turnLeft'), right = cmd('turnRight');
+function sensorRule(turn: Block): Block[] {
+  return [{ t: 'repeat', times: 9, body: [{ t: 'if', cond: 'wallAhead', yes: [turn], no: [forward] }] }];
+}
+
+it('마지막 모퉁이에서 두 번째 센서가 방향을 골라요', () => {
+  const d = blockData('ch3-p2-x1');
+  const initial = execute(d, d.initialProgram!);
+  expect(initial.outcome).toBe('notReached');
+  expect(initial.env.frames.at(-1)).toMatchObject({ x: 1, y: 2 });
+  for (const cond of ['pathLeft', 'pathRight'] as const) {
+    const turns = cond === 'pathLeft' ? [left, right] : [right, left];
+    const program = sensorRule({ t: 'if', cond, yes: [turns[0]], no: [turns[1]] });
+    expect(execute(d, program).outcome).toBe('success');
+    expect(countBlocks(program)).toBe(d.optimal);
+  }
+  expect(d.maxBlocks).toBe(d.optimal);
+  expect(execute(d, sensorRule(left)).outcome).not.toBe('success');
+  const compact: Block[] = [forward, { t: 'repeat', times: 2, body: [forward, right, forward] }, left, forward];
+  for (const route of [[forward, forward, right, forward, forward, right, forward, left, forward], compact]) {
+    expect(execute(d, route).outcome).toBe('success');
+    expect(countBlocks(route)).toBeGreaterThan(d.maxBlocks!);
+  }
+});
+
+it('여섯 블록 안에서 명령 사이에 반복 하나만 넣어서는 도착할 수 없어요', () => {
+  const d = blockData('ch3-p2-x1');
+  function check(commands: Block[]) {
+    for (let start = 0; start < commands.length; start++) {
+      for (let end = start + 1; end <= commands.length; end++) {
+        for (let times = 2; times <= 9; times++) {
+          const loop: Block = { t: 'repeat', times, body: commands.slice(start, end) };
+          const program = [...commands.slice(0, start), loop, ...commands.slice(end)];
+          if (execute(d, program).outcome === 'success') throw Error(JSON.stringify(program));
+        }
+      }
+    }
+    if (commands.length + 1 < d.maxBlocks!) {
+      for (const step of [forward, left, right]) check([...commands, step]);
+    }
+  }
+  check([]);
 });
