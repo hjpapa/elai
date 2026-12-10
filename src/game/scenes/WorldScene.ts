@@ -66,6 +66,14 @@ interface View {
   talkIndex: number;
 }
 
+/** 화면을 누른 곳: 걸어갈 칸과(NPC·상자를 눌렀다면) 대상 */
+interface TapGoal {
+  goal: Point;
+  target?: View;
+  /** 누른 바닥 칸(고리 표시) */
+  tile: Point;
+}
+
 const WALK_TYPES = new Set(['portal', 'pickup', 'sign']);
 /**
  * 방향키 → 칸 방향. 키가 가리키는 화면 방향 그대로 움직여요(아이소라서 화면 위쪽 = 칸의 (-1, -1)).
@@ -135,7 +143,10 @@ export class WorldScene extends Phaser.Scene {
   private lastNight = -1;
   private visited!: Uint8Array;
   private walking = false;
-  private interrupted = false;
+  /** 누른 곳으로 길을 따라 걷는 중 */
+  private pathing = false;
+  /** 길을 따라 걷는 중에 새로 누른 곳(이번 걸음을 마치면 그쪽으로 가요) */
+  private nextTap: TapGoal | null = null;
   private lastStep = 0;
   private graceUntil = 0;
   private dirty = true;
@@ -194,6 +205,8 @@ export class WorldScene extends Phaser.Scene {
     this.lastNight = -1;
     this.robi = null;
     this.walking = false;
+    this.pathing = false;
+    this.nextTap = null;
     this.questMarks = new Map();
     this.questNeed = new Set();
     this.targetMark = null;
@@ -914,13 +927,25 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private async onPointer(p: Phaser.Input.Pointer): Promise<void> {
-    if (this.blocked()) {
-      if (this.walking) this.interrupted = true;
+    // 방향키·조이스틱으로 움직이는 동안에는 누른 곳으로 가지 않아요.
+    if (this.anyMoveKey()) return;
+    if (app.ui.isBusy() || app.missions.busy || app.minigames.busy || !this.scene.isActive()) return;
+    const tap = this.tapGoal(p.worldX, p.worldY);
+    if (this.walking || this.pathing) {
+      // 누른 곳으로 걷는 중에 또 누르면(두 번 누르기, 다른 곳 누르기) 멈추지 않고 이번 걸음을 마친 뒤 새로 누른 곳으로 가요.
+      // 예전에는 멈추기만 해서, 두 번 누르거나 큰 터치 화면에 손이 두 번 닿으면 한 칸만 가고 섰어요.
+      // 키로 한 칸 가는 중이거나 문을 지나는 중이면 무시해요.
+      if (!this.pathing) return;
+      this.nextTap = tap;
+      this.markTap(tap);
       return;
     }
-    const wx = p.worldX;
-    const wy = p.worldY;
-    // 키가 큰 그림(NPC, 상자)을 눌렀는지 먼저 봐요.
+    this.markTap(tap);
+    await this.walkToward(tap.goal, tap.target);
+  }
+
+  /** 누른 곳(월드 좌표)에서 걸어갈 칸과 대상을 골라요. 키가 큰 그림(NPC, 상자)을 눌렀는지 먼저 봐요. */
+  private tapGoal(wx: number, wy: number): TapGoal {
     let target: View | undefined;
     let bestDepth = -Infinity;
     for (const v of this.views) {
@@ -934,8 +959,11 @@ export class WorldScene extends Phaser.Scene {
     }
     const tile = this.pickTile(wx, wy);
     target ??= this.viewAt(tile.x, tile.y);
-    if (!target && baseWalkable(this.cells, tile.x, tile.y)) this.showTapMark(tile);
-    await this.walkToward(target ? (target.actor ? target.actor.tile : target.obj.at) : tile, target);
+    return { goal: target ? (target.actor ? target.actor.tile : target.obj.at) : tile, target, tile };
+  }
+
+  private markTap(tap: TapGoal): void {
+    if (!tap.target && baseWalkable(this.cells, tap.tile.x, tap.tile.y)) this.showTapMark(tap.tile);
   }
 
   /** 누른 곳의 칸: 높은 칸부터 살펴서, 들어 올린 마름모 안을 누른 칸을 골라요(평지 맵은 예전 그대로). */
@@ -948,32 +976,57 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private async walkToward(goal: Point, target?: View): Promise<void> {
+    const walker = this.player;
+    this.nextTap = null;
+    this.pathing = true;
+    try {
+      let next: TapGoal | null = { goal, target, tile: goal };
+      while (next) next = await this.followPath(next.goal, next.target, walker);
+    } finally {
+      // 기다리는 사이 씬이 다시 시작됐다면 새 장면의 걷기 상태와 새 플레이어는 건드리지 않아요.
+      if (this.player === walker) {
+        this.pathing = false;
+        this.nextTap = null;
+        // 클릭 길찾기는 도착·막힘 뒤 멈춰요. 키 이동과 문 이동은 이어 가요.
+        if (this.scene.isActive() && !this.walking && !this.anyMoveKey()) walker.stopWalking();
+      }
+    }
+  }
+
+  /** 한 목표까지 걸어요. 걷는 동안 새로 누른 곳이 있으면 이번 걸음 뒤 그 목표를 돌려줘요(이어서 그쪽으로 걸어요). */
+  private async followPath(goal: Point, target: View | undefined, walker: Actor): Promise<TapGoal | null> {
+    // 씬이 바뀌었으면(문, 전투) 새로 누른 곳은 버려요.
+    const takeTap = (): TapGoal | null => {
+      const tap = this.player === walker && this.scene.isActive() ? this.nextTap : null;
+      this.nextTap = null;
+      return tap;
+    };
     const from = this.player.tile;
     const walkOn = !target || WALK_TYPES.has(target.obj.type);
     const isGoal = (x: number, y: number) => x === goal.x && y === goal.y;
     const near = (x: number, y: number) => Math.max(Math.abs(x - goal.x), Math.abs(y - goal.y)) <= 1 && !isGoal(x, y);
-    if (!walkOn && near(from.x, from.y)) return this.interact(target!);
+    if (!walkOn && near(from.x, from.y)) {
+      await this.interact(target!);
+      return takeTap();
+    }
     // 목표가 아닌 문 칸은 피해서 걸어요(마을 공방 같은 건물 칸을 지나가다 들어가지 않게).
     const pass = (x: number, y: number) => (this.passable(x, y) && (isGoal(x, y) || !this.portalAt(x, y))) || (walkOn && isGoal(x, y) && baseWalkable(this.cells, x, y));
-    const path = findPath(pass, from, walkOn ? (x, y) => x === goal.x && y === goal.y : near, goal, 4000, this.step);
+    const path = findPath(pass, from, walkOn ? isGoal : near, goal, 4000, this.step);
     if (!path) {
       if (target) this.player.face(goal.x - from.x, goal.y - from.y);
-      return;
+      return null;
     }
-    this.interrupted = false;
-    const walker = this.player;
-    try {
-      for (const step of path.slice(1)) {
-        if (this.interrupted) break;
-        const ok = await this.stepTo(step.x, step.y, true);
-        if (!ok) return;
-      }
-      if (target && !this.interrupted && !walkOn) await this.interact(target);
-    } finally {
-      // 클릭 길찾기는 도착·중단·막힘 뒤 멈춰요. 키 이동과 문 이동은 이어 가요.
-      // 기다리는 사이 씬이 다시 시작됐다면 새 플레이어를 멈추지 않아요.
-      if (this.player === walker && this.scene.isActive() && !this.walking && !this.anyMoveKey()) walker.stopWalking();
+    for (const step of path.slice(1)) {
+      const ok = await this.stepTo(step.x, step.y, true);
+      // 막히거나 문·전투로 멈추면 거기서 서요.
+      if (!ok || this.player !== walker || !this.scene.isActive()) return null;
+      if (this.nextTap) return takeTap();
     }
+    if (target && !walkOn) {
+      await this.interact(target);
+      return takeTap();
+    }
+    return null;
   }
 
   /** 한 칸 걷기. 걸은 뒤 밟은 것·옆의 몹을 처리해요. 계속 걸어도 되면 true */

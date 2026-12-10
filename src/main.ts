@@ -3,7 +3,8 @@ import { app } from './game/app';
 import { BattleScene } from './game/scenes/BattleScene';
 import { BootScene } from './game/scenes/BootScene';
 import { GalleryScene } from './game/scenes/GalleryScene';
-import { canvasRatio, canvasSize, fitCanvas } from './game/screen';
+import { canvasRatio, canvasSize, fitCanvas, watchCanvas } from './game/screen';
+import { releaseStaleTouches, TOUCH_SLOTS } from './game/touchGuard';
 import { TitleScene } from './game/scenes/TitleScene';
 import { WorldScene } from './game/scenes/WorldScene';
 import { MinigameHost } from './minigames/host';
@@ -31,10 +32,17 @@ export const titleReady = new Promise<TitleScene>((resolve) => {
     roundPixels: true,
     backgroundColor: '#1b1f2a',
     scale: { mode: Phaser.Scale.NONE, width: size.width, height: size.height, zoom: 1 / ratio },
+    input: { activePointers: TOUCH_SLOTS },
     scene: [BootScene, new TitleScene(resolve), WorldScene, BattleScene, GalleryScene],
   });
   app.game.events.once(Phaser.Core.Events.READY, () => {
     fitCanvas(app.game);
-    window.addEventListener('resize', () => fitCanvas(app.game));
+    watchCanvas(app.game);
+    // 뗀 신호를 놓친 터치 자리를 새 터치 전에 비워요(창의 capture 단계라 엔진보다 먼저 들어요).
+    window.addEventListener(
+      'touchstart',
+      (e) => releaseStaleTouches(app.game.input.pointers, Array.from(e.touches, (t) => t.identifier)),
+      { capture: true, passive: true },
+    );
   });
 });

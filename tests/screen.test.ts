@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BATTLE_ZOOM, TITLE_ZOOM, WORLD_ZOOM, canvasSize, crispZoom, pixelRatio } from '../src/game/screen';
+import { BATTLE_ZOOM, TITLE_ZOOM, WORLD_ZOOM, bufferLimit, canvasSize, crispZoom, pixelRatio } from '../src/game/screen';
 
 /** 창(CSS 픽셀)과 화면 배율로 탐험 맵 배율을 구해요. */
 const world = (cssW: number, cssH: number, dpr: number) => {
@@ -20,6 +20,36 @@ describe('화면 배율', () => {
     expect(pixelRatio(400, 800, 4)).toBe(3);
     expect(pixelRatio(2560, 1440, 2)).toBe(1.6);
     expect(pixelRatio(800, 600, 0.5)).toBe(1);
+  });
+
+  it('아주 큰 화면은 1배보다 작게 줄여서 캔버스가 한계를 넘지 않아요', () => {
+    const max = { width: 4096, height: 4096 };
+    for (const [w, h, dpr] of [[5120, 1440, 1], [3840, 2160, 1], [7680, 4320, 1], [5760, 3240, 1 / 3], [2560, 1440, 1.5], [3840, 2160, 2]]) {
+      const r = pixelRatio(w, h, dpr, max);
+      const size = canvasSize(w, h, r);
+      expect(size.width).toBeLessThanOrEqual(4096);
+      expect(size.height).toBeLessThanOrEqual(4096);
+      const z = crispZoom(size.width, size.height, r, WORLD_ZOOM);
+      expect(z % 2).toBe(0);
+    }
+    expect(pixelRatio(5120, 1440, 1, max)).toBe(0.8);
+    expect(canvasSize(5120, 1440, 0.8)).toEqual({ width: 4096, height: 1152 });
+    // 4K TV(100%)는 예전처럼 1배예요.
+    expect(pixelRatio(3840, 2160, 1, max)).toBe(1);
+  });
+
+  it('GPU가 그리기 버퍼를 작게 만들면 그 크기를 넘지 않게 다시 맞춰요', () => {
+    expect(bufferLimit({ width: 3840, height: 2160 }, { width: 3840, height: 2160 })).toBeNull();
+    expect(bufferLimit({ width: 3840, height: 2160 }, null)).toBeNull();
+    // 화면을 잃은 동안처럼 0이면 줄이지 않아요.
+    expect(bufferLimit({ width: 3840, height: 2160 }, { width: 0, height: 0 })).toBeNull();
+    const small = bufferLimit({ width: 3840, height: 2160 }, { width: 2048, height: 1152 });
+    expect(small).toEqual({ width: 2048, height: 1152 });
+    // 다음 맞춤: 2560×1440(150%)도 그 버퍼 안에 들어가요.
+    const r = pixelRatio(2560, 1440, 1.5, small!);
+    const size = canvasSize(2560, 1440, r);
+    expect(size.width).toBeLessThanOrEqual(2048);
+    expect(size.height).toBeLessThanOrEqual(1152);
   });
 
   it('카메라 배율은 언제나 짝수라서 2배 그림 한 픽셀이 화면 픽셀 정수 개가 돼요', () => {
