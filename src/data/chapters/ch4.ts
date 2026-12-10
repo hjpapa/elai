@@ -1,5 +1,5 @@
 import type { Chapter } from '../schema';
-import { weatherData } from './ch345More';
+import { weatherData, waveRecords } from './ch345More';
 
 export const ch4: Chapter = {
   id: 'ch4',
@@ -307,7 +307,8 @@ export const ch4: Chapter = {
         }
       ]
     }
-  }
+  },
+  waveRecords,
 ],
     },
     {

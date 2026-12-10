@@ -35,3 +35,23 @@ export const weatherData = {
     explain: '먼저 알고 싶은 것을 정해요.\n그 질문에 필요한 자료만 모아요.',
   },
 } satisfies Mission;
+
+export const waveRecords = {
+  id: 'ch4-p2-x1', kind: 'classify', title: '기록으로 알 수 있는 것', npc: 'harborKeeper',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '낮음 3번, 중간 2번, 높음 1번이에요.\n이 파도 기록으로 무엇을 알 수 있나요?',
+    mode: 'sort',
+    groups: [{ id: 'can', label: '알 수 있어요' }, { id: 'cannot', label: '알 수 없어요' }],
+    cards: [
+      { id: 'most', label: '낮은 파도가 가장 많아요', group: 'can', features: [], reason: '세 번은 두 번과 한 번보다 많아요.' },
+      { id: 'cause', label: '낮은 파도가 많았던 까닭', group: 'cannot', features: [], reason: '파도가 낮아진 까닭은 적혀 있지 않아요.' },
+      { id: 'total', label: '파도를 모두 여섯 번 기록했어요', group: 'can', features: [], reason: '3과 2와 1을 더하면 6이에요.' },
+      { id: 'metres', label: '가장 높은 파도가 몇 미터였는지', group: 'cannot', features: [], reason: '높고 낮은 정도만 적고 미터는 안 쟀어요.' },
+      { id: 'difference', label: '중간이 높음보다 한 번 많아요', group: 'can', features: [], reason: '두 번에서 한 번을 빼면 한 번이에요.' },
+      { id: 'elsewhere', label: '옆 항구에서도 낮은 파도가 많았는지', group: 'cannot', features: [], reason: '이 기록에는 옆 항구의 파도가 없어요.' },
+    ],
+    hint: '횟수는 더하거나 견줄 수 있어요.\n까닭이나 다른 곳의 기록도 있나요?',
+    explain: '기록한 횟수는 표에서 알 수 있어요.\n까닭과 다른 항구는 더 조사해야 해요.',
+  },
+} satisfies Mission;

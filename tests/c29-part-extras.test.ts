@@ -8,6 +8,7 @@ import { evaluateGroups, hasSortReasons } from '../src/missions/classify/evaluat
 import { searchGrid } from '../src/missions/classify/search';
 
 const cases = [
+  ['ch4-p2-x1','harborKeeper','keeper'],
   ['ch4-p1-x1','harborKeeper','keeper'],
   ['ch3-p2-x1','guide','guide'],
   ['ch1-p1-x1', 'ranger', 'ranger-a'],
@@ -136,4 +137,10 @@ it('항해 질문에 필요한 예보 세 장을 골라요', () => {
   checkSort('ch4-p1-x1');
   const d = classifyData('ch4-p1-x1');
   expect(d.cards.filter(c => c.group === 'need').map(c => c.id)).toEqual(['wind', 'waves', 'storm']);
+});
+
+it('기록에서 횟수·합계·차이는 읽을 수 있어요', () => {
+  checkSort('ch4-p2-x1');
+  const d = classifyData('ch4-p2-x1');
+  expect(d.cards.filter(c => c.group === 'can').map(c => c.id)).toEqual(['most', 'total', 'difference']);
 });
