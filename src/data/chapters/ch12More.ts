@@ -77,3 +77,15 @@ export const twoRepeats = {
     explain: '계단과 곧은 길의 걸음이 달라요.\n각각 묶어 차례로 반복해요.',
   },
 } satisfies Mission;
+
+export const shortcut = {
+  id: 'ch1-p1-x1', kind: 'blockCode', title: '지름길 찾기', npc: 'ranger',
+  optional: true, reward: { coins: 8 },
+  data: {
+    intro: '깃발까지 두 길이 있어요.\n블록 여덟 개 안으로 가 봐요.',
+    grid: ['S....', '.###.', '.#...', '.#G##', '...##'],
+    palette: ['up', 'down', 'left', 'right'], optimal: 7, maxBlocks: 8,
+    hint: '각 길을 손가락으로 따라가며\n몇 칸인지 세어 봐요.',
+    explain: '같은 깃발에 닿아도\n가는 길에 따라 걸음 수가 달라요.',
+  },
+} satisfies Mission;

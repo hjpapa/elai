@@ -1,5 +1,5 @@
 import type { Chapter } from '../schema';
-import { gimbap, twoBugs } from './ch12More';
+import { gimbap, twoBugs, shortcut } from './ch12More';
 
 const MOVES = ['up', 'down', 'left', 'right'] as const;
 /** 로비가 보는 쪽을 기준으로 움직이는 블록(1장 파트 3부터) */
@@ -77,6 +77,7 @@ export const ch1: Chapter = {
             explain: '알고리즘은 문제를 푸는 순서예요.\n길을 찾을 때도 순서를 정해요.',
           },
         },
+        shortcut,
       ],
     },
     {
