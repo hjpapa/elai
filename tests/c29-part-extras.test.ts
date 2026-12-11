@@ -155,6 +155,24 @@ it('기록에서 횟수·합계·차이는 읽을 수 있어요', () => {
   expect(d.cards.filter(c => c.group === 'can').map(c => c.id)).toEqual(['most', 'total', 'difference']);
 });
 
+it('카드의 낱말이나 말끝만 보고는 묶음을 알 수 없어요', () => {
+  const words = (label: string) => new Set(label.split(/\s+/));
+  for (const id of ['ch4-p1-x1', 'ch4-p2-x1', 'ch5-p2-x1']) {
+    const d = classifyData(id);
+    for (const g of d.groups) {
+      const mine = d.cards.filter(c => c.group === g.id), others = d.cards.filter(c => c.group !== g.id);
+      // 한 묶음의 카드에 모두 든 낱말(예: '내일')은 다른 묶음 카드에도 있어야 해요.
+      const shared = [...words(mine[0].label)].filter(w => mine.every(c => words(c.label).has(w)));
+      for (const w of shared) expect(others.some(c => words(c.label).has(w)), `${id}: ${w}`).toBe(true);
+      // 문장(~요)과 물음 꼴(~지)은 두 묶음에 같은 수로 나와요.
+      for (const end of ['요', '지']) {
+        expect(mine.filter(c => c.label.endsWith(end)).length, `${id}: ${g.id} ${end}`)
+          .toBe(others.filter(c => c.label.endsWith(end)).length);
+      }
+    }
+  }
+});
+
 it('몸통이 같은 두 그림은 맨 윗줄까지 각각 맞춰야 해요', () => {
   const d = classifyData('ch5-p1-x1');
   expect(d.mode).toBe('pixels');
