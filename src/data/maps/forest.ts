@@ -59,7 +59,7 @@ export const forest: MapDef = {
       type: 'npc',
       at: { x: 14, y: 19 },
       npc: 'ranger',
-      missions: ['ch1-p1-m1', 'ch1-p1-m2', 'ch1-p1-m3'],
+      missions: ['ch1-p1-m1', 'ch1-p1-m2', 'ch1-p1-m3', 'ch1-p1-x1'],
       talk: ['왼쪽 캠프에 요리사 보리가 있어요.\n숲길을 따라 찾아가 봐요.', '길을 가기 전에 순서를 정해 봐요.\n로비는 놓인 블록대로 움직여요.', '알고리즘은 문제를 푸는 순서예요.\n숲길 안내에도 쓸 수 있어요.', '오늘은 솔방울 셋을 주웠어요.\n주운 길을 거꾸로 말해 볼까요?'],
       when: { notMission: 'ch1-p2-m2' },
     },
