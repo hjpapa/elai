@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { allMissions, getMission } from '../src/data/chapters';
 import { MAPS } from '../src/data/maps';
-import type { Block, BlockCodeData, Cmd } from '../src/data/schema';
+import type { Block, BlockCodeData, Cmd, Dir } from '../src/data/schema';
 import { GridEnv } from '../src/missions/core/gridEnv';
 import { countBlocks, run } from '../src/missions/core/interpreter';
 import { evaluateGroups, evaluatePixels, hasSortReasons } from '../src/missions/classify/evaluate';
@@ -75,24 +75,44 @@ function sensorRule(turn: Block): Block[] {
   return [{ t: 'repeat', times: 9, body: [{ t: 'if', cond: 'wallAhead', yes: [turn], no: [forward] }] }];
 }
 
-it('마지막 모퉁이에서 두 번째 센서가 방향을 골라요', () => {
+const DIRS: Dir[] = ['up', 'right', 'down', 'left'];
+type Step = { x: number; y: number; dir: Dir; event: string };
+/** i번째 걸음이 돌기라면 어느 쪽으로 돌았는지 */
+function turnAt(frames: Step[], i: number, start: Dir): 'left' | 'right' | null {
+  if (frames[i].event !== 'turn') return null;
+  const before = i === 0 ? start : frames[i - 1].dir;
+  return DIRS.indexOf(frames[i].dir) === (DIRS.indexOf(before) + 1) % 4 ? 'right' : 'left';
+}
+const place = (f: Step) => `${f.x},${f.y},${f.dir}`;
+
+it('예전 규칙은 왼쪽 모퉁이에서 길을 놓치고 두 번째 센서가 방향을 골라요', () => {
   const d = blockData('ch3-p2-x1');
+  const start = d.startDir ?? 'right';
+  const solved = execute(d, sensorRule({ t: 'if', cond: 'pathLeft', yes: [left], no: [right] }));
+  expect(solved.outcome).toBe('success');
+  const frames = solved.env.frames;
+  const turns = frames.map((_, i) => turnAt(frames, i, start));
+  // 풀이는 오른쪽으로 먼저 돈 뒤에 왼쪽으로 돌아요.
+  const firstLeft = turns.indexOf('left');
+  expect(turns.slice(0, firstLeft)).toContain('right');
+  // 예전 규칙도 그 모퉁이까지는 같은 길을 가다가, 거기서 오른쪽으로 돌아 길을 놓쳐요.
   const initial = execute(d, d.initialProgram!);
   expect(initial.outcome).toBe('notReached');
-  expect(initial.env.frames.at(-1)).toMatchObject({ x: 1, y: 2 });
+  expect(initial.env.frames.slice(0, firstLeft).map(place)).toEqual(frames.slice(0, firstLeft).map(place));
+  expect(initial.env.frames[firstLeft]).toMatchObject({ x: frames[firstLeft].x, y: frames[firstLeft].y });
+  expect(turnAt(initial.env.frames, firstLeft, start)).toBe('right');
   for (const cond of ['pathLeft', 'pathRight'] as const) {
-    const turns = cond === 'pathLeft' ? [left, right] : [right, left];
-    const program = sensorRule({ t: 'if', cond, yes: [turns[0]], no: [turns[1]] });
+    const pick = cond === 'pathLeft' ? [left, right] : [right, left];
+    const program = sensorRule({ t: 'if', cond, yes: [pick[0]], no: [pick[1]] });
     expect(execute(d, program).outcome).toBe('success');
     expect(countBlocks(program)).toBe(d.optimal);
   }
   expect(d.maxBlocks).toBe(d.optimal);
   expect(execute(d, sensorRule(left)).outcome).not.toBe('success');
-  const compact: Block[] = [forward, { t: 'repeat', times: 2, body: [forward, right, forward] }, left, forward];
-  for (const route of [[forward, forward, right, forward, forward, right, forward, left, forward], compact]) {
-    expect(execute(d, route).outcome).toBe('success');
-    expect(countBlocks(route)).toBeGreaterThan(d.maxBlocks!);
-  }
+  // 걸음을 하나씩 늘어놓으면 도착하지만 블록 제한을 넘어요.
+  const route = turns.map(t => t === 'left' ? left : t === 'right' ? right : forward);
+  expect(execute(d, route).outcome).toBe('success');
+  expect(countBlocks(route)).toBeGreaterThan(d.maxBlocks!);
 });
 
 it('여섯 블록 안에서 명령 사이에 반복 하나만 넣어서는 도착할 수 없어요', () => {
@@ -112,6 +132,36 @@ it('여섯 블록 안에서 명령 사이에 반복 하나만 넣어서는 도�
     }
   }
   check([]);
+});
+
+it('막혔을 때만 도는 반복에 블록을 더 붙여서는 도착할 수 없어요', () => {
+  // 검토에서 찾은 우회: 예전 규칙을 몇 번 돌린 뒤 "돌기, 앞으로"를 붙이면 두 번째 센서 없이 도착했어요.
+  // 앞이 막혔을 때('예' 쪽)만 돌고 나머지는 앞으로만 가는 반복에
+  // 블록을 앞뒤나 안에 더 붙여도 깃발에 닿지 않아야 해요.
+  const d = blockData('ch3-p2-x1');
+  const singles = [forward, left, right];
+  const cmds = (n: number): Block[][] => n === 0 ? [[]] : cmds(n - 1).flatMap(rest => singles.map(s => [s, ...rest]));
+  const ahead = (n: number): Block[] => Array.from({ length: n }, () => forward);
+  const outside = (n: number): Block[][] => n === 0 ? [[]] : [
+    ...singles.flatMap(s => outside(n - 1).map(rest => [s, ...rest])),
+    ...(n >= 2 ? singles.flatMap(s => [2, 3, 4, 5, 6, 7, 8, 9].flatMap(times =>
+      outside(n - 2).map(rest => [{ t: 'repeat', times, body: [s] } as Block, ...rest]))) : []),
+  ];
+  const spare = d.maxBlocks! - 2;
+  let tried = 0;
+  for (let extra = 0; extra <= spare; extra++)
+    for (let a = 0; a <= extra; a++) for (let b = 0; a + b <= extra; b++) for (let p = 0; a + b + p <= extra; p++)
+      for (let q = 0; a + b + p + q <= extra; q++) for (let y = 0; a + b + p + q + y <= extra; y++) {
+        const no = ahead(extra - a - b - p - q - y);
+        for (const before of outside(a)) for (const after of outside(b)) for (const yes of cmds(y))
+          for (let times = 2; times <= 9; times++) {
+            const loop: Block = { t: 'repeat', times, body: [...ahead(p), { t: 'if', cond: 'wallAhead', yes, no }, ...ahead(q)] };
+            const program = [...before, loop, ...after];
+            tried++;
+            if (execute(d, program).outcome === 'success') throw Error(JSON.stringify(program));
+          }
+      }
+  expect(tried).toBeGreaterThan(5_000);
 });
 
 function classifyData(id: string) {
