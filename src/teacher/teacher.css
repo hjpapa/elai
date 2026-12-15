@@ -23,6 +23,9 @@ body {
   color: var(--accent);
   flex: 1;
 }
+.t-head a.btn {
+  text-decoration: none;
+}
 .t-card {
   background: var(--panel);
   border: 3px solid var(--line);

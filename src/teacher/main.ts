@@ -108,11 +108,15 @@ const REQUIRED_MISSIONS = MISSIONS.filter((e) => !e.mission.optional);
 /** 생각 과정 기록이 생기는 미션(CSV 열) */
 const PROCESS_MISSIONS = MISSIONS.filter((e) => recordsProcess(e.mission));
 
+/** 선생님 사용 안내(공개 저장소의 docs/teacher-guide.md, 새 탭으로 열어요) */
+const GUIDE_URL = 'https://github.com/hjpapa/elai/blob/main/docs/teacher-guide.md';
+
 function head(email?: string): HTMLElement {
   return h(
     'div',
     { class: 't-head' },
     h('h1', {}, '엘라이 섬 · 선생님'),
+    h('a', { class: 'btn small', href: GUIDE_URL, target: '_blank', rel: 'noopener', title: '수업 준비, 학생 입장, 기록 보기, 자주 생기는 일' }, '사용 안내'),
     email ? h('span', { class: 'muted' }, email) : null,
     email ? h('button', { class: 'btn small', onclick: async () => (await sb!.auth.signOut(), void render()) }, '로그아웃') : null,
   );
