@@ -158,6 +158,7 @@ const CUES: Record<SfxName, number[]> = {
   click: [76], step: [43], success: [72, 76, 79], fail: [64, 60], hit: [55, 62],
   guard: [67, 74], heal: [72, 76, 81], purify: [72, 76, 79, 84],
   levelup: [67, 72, 76, 79, 84], item: [76, 84], open: [60, 67],
+  rare: [79, 84, 88, 91], combo: [74, 79], craft: [60, 64, 67, 72],
 };
 export function playSfx(name: SfxName): void {
   if (!enabled || !unlocked || !ctx || !master || ctx.state !== 'running' || document.hidden) return;

@@ -30,7 +30,11 @@ export type SfxName =
   | 'purify'
   | 'levelup'
   | 'item'
-  | 'open';
+  | 'open'
+  /** 게임성 확장(C31~C34): 희귀 전리품, 연속 막기, 공방에서 만들기 */
+  | 'rare'
+  | 'combo'
+  | 'craft';
 
 export interface MissionContext {
   /** 미션 UI를 그릴 곳(이미 비어 있음) */

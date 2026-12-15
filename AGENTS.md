@@ -26,6 +26,12 @@
 - `supabase/**`, `src/services/**`, `src/teacher/**`, `package.json`·잠금 파일, `vercel.json`, `vite.config.ts`, `src/missions/core/types.ts`, `docs/asset-spec.md`는 Codex가 고치지 않아요.
 - 커밋은 **사용자가 요청할 때만** 작업 브랜치(`codex/…`)에 단계마다 하나씩 해요. main 브랜치, push, 머지, 브랜치 바꾸기는 하지 않아요.
 
+### 게임성 확장(C31~C34, 2026-12-15부터)
+연습 대결·전리품, 마을 공방 만들기, 새 아이템 그림, 오늘의 도전·놀이 기록이에요. 사용자가 정해서 **이번에는 엔진도 Codex가** 지시서대로 만들어요.
+- 위 "2.5D 개선 기간"의 엔진 담당보다 지시서의 "고쳐도 되는 파일"이 앞서요. 지시서에 없는 엔진 파일은 그대로 고치지 않아요.
+- 공통 규칙·설계는 `docs/tasks/codex-31-34-common.md`예요. 처음 정화·미션 보상·성장 곡선을 바꾸지 않고, 학습 우회 방지 테스트를 약하게 만들지 않아요.
+- 위 목록의 Codex가 고치지 않는 파일과 계약 파일 규칙은 그대로예요.
+
 ## 계약 파일 (Claude 승인 없이 바꾸지 않아요)
 - `src/data/schema.ts` — 게임 데이터 타입
 - `src/game/assets.ts` — 그림 키·크기·프레임 목록

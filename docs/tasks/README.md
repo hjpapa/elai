@@ -8,6 +8,18 @@ Claude가 지시서를 쓰고, 사용자가 Codex 앱에서 실행해요.
    > `docs/tasks/codex-01-assets.md` 지시서대로 작업해 줘. `AGENTS.md` 규칙을 지켜 줘.
 3. Codex가 끝나면 Claude에게 "C1 끝났어"처럼 알려 주세요. Claude가 검토하고, 테스트한 뒤 커밋·머지해요.
 
+### 게임성 확장: 연습 대결·공방·아케이드 도전(C31~C34, 2026-12-15, 준비)
+먼저 끝낸 학생이 다시 하고 싶은 거리를 만들어요. 정화한 몹과 연습 대결을 해서(복습) 장마다 재료를 모으고, 마을 공방에서 연습 도구·꾸미기 모자·마을 장식을 만들고 장비를 강화해요. 날마다 바뀌는 오늘의 도전과 마을 놀이 기록 깨기도 더해요. 처음 정화·미션 보상·성장 곡선은 그대로이고, 연습 대결은 경험치를 주지 않아요. 사용자가 정해서 이번에는 **엔진까지 Codex가** 지시서대로 만들어요. 공통 규칙·설계·아이템 목록은 [codex-31-34-common.md](codex-31-34-common.md)에 있어요.
+
+실행 순서: **C31** → (main에 합친 뒤) **C32와 C33을 동시에** → (C32를 합친 뒤) **C34**. 앞 작업을 합친 뒤에 Claude가 다음 작업 폴더를 만들어 알려 드려요.
+
+| 여는 폴더(브랜치) | 부탁할 말 |
+|---|---|
+| `C:\code\elai-wt\codex-31`(`codex/31-practice-loot`) | `docs/tasks/codex-31-practice-loot.md`와 `docs/tasks/codex-31-34-common.md`대로 1단계부터 차례로 진행하고, 단계마다 커밋해 줘. `AGENTS.md` 규칙을 지켜 줘. |
+| `C:\code\elai-wt\codex-32`(`codex/32-craft`) — C31을 합친 뒤 | `docs/tasks/codex-32-craft.md`와 `docs/tasks/codex-31-34-common.md`대로 1단계부터 차례로 진행하고, 단계마다 커밋해 줘. `AGENTS.md` 규칙을 지켜 줘. |
+| `C:\code\elai-wt\codex-33`(`codex/33-item-art`) — C31을 합친 뒤 | `docs/tasks/codex-33-item-art.md`와 `docs/tasks/codex-31-34-common.md`대로 1단계부터 차례로 진행하고, 단계마다 커밋해 줘. `AGENTS.md` 규칙을 지켜 줘. |
+| `C:\code\elai-wt\codex-34`(`codex/34-arcade`) — C32를 합친 뒤 | `docs/tasks/codex-34-arcade.md`와 `docs/tasks/codex-31-34-common.md`대로 1단계부터 차례로 진행하고, 단계마다 커밋해 줘. `AGENTS.md` 규칙을 지켜 줘. |
+
 ### 마무리: 학생 글 점검과 선생님 사용 안내(C30, 2026-12-11, 완료)
 장 자료·맵·이야기의 학생 글 전체를 한 테스트로 검사하고, 규칙에 걸리는 글 7곳을 다듬어요. 선생님이 수업에서 앱을 처음 쓸 때 읽는 사용 안내서(`docs/teacher-guide.md`)도 써요. 게임 동작과 미션 자료는 바꾸지 않아요. 2026-12-15에 Claude가 검토해 안내서의 몇 곳(더 해 보기 보상, 메뉴 단추, 8장 생각 과정, 최근 저장 설명)을 화면·코드와 맞춘 뒤 main에 합쳤어요. 교사 페이지 위쪽 **사용 안내** 단추와 README가 이 안내서를 열어요.
 
@@ -170,6 +182,10 @@ Codex 앱에서 `C:\code\elai-wt\codex-12`(브랜치 `codex/12-hires-chapters`)�
 | C28 | [codex-28-early-extras.md](codex-28-early-extras.md) — 1·2장 더 해 보기: 김밥 순서도, 버그 두 개, 세 걸음 보석 길, 고장 난 반복, 두 반복 벽화(6단계) | 완료(main 병합·배포 `030a824`, 2026-12-08 검토 통과 · 기록 [codex-28-progress.md](codex-28-progress.md)) |
 | C29 | [codex-29-part-extras.md](codex-29-part-extras.md) — 남은 여섯 파트 더 해 보기: 지름길 찾기, 양쪽으로 꺾인 길, 필요한 데이터 고르기, 기록으로 알 수 있는 것, 사과와 토마토 픽셀, 이름표 다시 보기(7단계) | 완료(main 병합·배포 `29ea209`, 2026-12-11 검토 통과 · 기록 [codex-29-progress.md](codex-29-progress.md)) |
 | C30 | [codex-30-wrap-up.md](codex-30-wrap-up.md) — 마무리: 학생 글 전체 점검 테스트와 긴 줄 7곳 다듬기, 선생님 사용 안내서(3단계) | 완료(main 병합, 2026-12-15 검토 통과 · 기록 [codex-30-progress.md](codex-30-progress.md)) |
+| C31 | [codex-31-practice-loot.md](codex-31-practice-loot.md) — 연습 대결과 전리품: 정화한 몹과 다시 겨루기, 장 재료 8종, 별 평가·연속 막기·완벽!, 하루 한도, 새 그림 키 35개(5단계) | 준비(작업 폴더 `C:\code\elai-wt\codex-31`) |
+| C32 | [codex-32-craft.md](codex-32-craft.md) — 마을 공방 만들기: 연습 도구 4·꾸미기 모자 6·마을 장식 3, 장비 ★1~3 강화(5단계) | C31 병합 뒤 |
+| C33 | [codex-33-item-art.md](codex-33-item-art.md) — 새 아이템·꾸미기·장식·게시판 그림과 장비 다섯 개의 자기 그림(5단계, C32와 동시에) | C31 병합 뒤 |
+| C34 | [codex-34-arcade.md](codex-34-arcade.md) — 오늘의 도전·놀이 기록·수집 칭호(5단계) | C32 병합 뒤 |
 
 고치는 파일이 겹치지 않는 작업은 동시에 돌려도 돼요. 이때는 꼭 **각자의 작업 폴더**를 열어 주세요.
 
