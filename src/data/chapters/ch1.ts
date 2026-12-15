@@ -285,7 +285,7 @@ export const ch1: Chapter = {
             prompt: '로비에게 오늘 배운 것을 설명해 줘요.\n맞는 문장을 모두 골라요.',
             sentences: [
               { text: '알고리즘은 문제를 푸는 순서예요.', correct: true },
-              { text: '명령의 순서가 바뀌면 결과가 달라질 수 있어요.', correct: true },
+              { text: '명령의 순서가 바뀌면\n결과가 달라질 수 있어요.', correct: true },
               { text: '버그를 찾을 때는 한 단계씩 실행해 봐요.', correct: true },
               { text: '컴퓨터는 순서가 틀려도 알아서 고쳐 줘요.', correct: false },
               { text: '알고리즘은 컴퓨터에서만 쓸 수 있어요.', correct: false },
