@@ -143,6 +143,7 @@ export function objectSolid(map: string, o: MapObject, q: WorldQuery): boolean {
   switch (o.type) {
     case 'npc':
     case 'chest':
+    case 'craft':
     case 'game':
       return true;
     case 'door':

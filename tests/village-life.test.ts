@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { MAPS } from '../src/data/maps';
 import type { MapDef, MapObject } from '../src/data/schema';
+import { CRAFT_DECOR } from '../src/data/rpg/recipes';
 import { DECORATIONS } from '../src/data/rpg/shop';
 import { buildCells, canStep, findPath, makePassable, objectSolid, objectVisible } from '../src/game/iso/mapRuntime';
 import { freshSave, GameState } from '../src/game/rpg/state';
@@ -12,7 +13,7 @@ function reachable(map: MapDef, object: MapObject, state: GameState) {
   return !!findPath(pass,map.spawn,goal,at,4000,(x,y,nx,ny)=>canStep(cells,x,y,nx,ny));
 }
 
-it('여섯 장식을 모두 사도 하루와 모든 마을 시설에 갈 수 있어요', () => {
+it('가게와 공방 장식을 모두 놓아도 하루와 모든 마을 시설에 갈 수 있어요', () => {
   const state = new GameState(freshSave('별빛'));
   state.completeMission('ch0-m5',{success:true,stars:3,attempts:1,hints:0});
   state.data.coins = 0;
@@ -24,7 +25,12 @@ it('여섯 장식을 모두 사도 하루와 모든 마을 시설에 갈 수 있
     expect(state.buyDecor(d.id)).toBe(false);
   }
   expect(state.data.coins).toBe(0);
+  for (const d of CRAFT_DECOR) state.setFlag(d.flag);
   const map = MAPS.village;
+  for (const d of CRAFT_DECOR) {
+    const prop = map.objects.find(o => o.type === 'prop' && o.sprite === d.icon)!;
+    expect(map.rows[prop.at.y][prop.at.x]).toBe('.');
+  }
   for(let n=1;n<=8;n++)state.setFlag('village-restore-'+n);
   for(const o of map.objects) {
     if(o.id.startsWith('decor-')) {

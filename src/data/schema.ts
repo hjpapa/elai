@@ -472,6 +472,7 @@ export type MapObject =
     })
   | (ObjectBase & { type: 'prop'; sprite: string; solid?: boolean; frame?: number })
   /** 놀이 기계: 옆에서 말하기(Space)·누르기로 미니게임을 열어요. 늘 길을 막아요. */
+  | (ObjectBase & { type: 'craft'; sprite: string; frame?: number })
   | (ObjectBase & { type: 'game'; game: string; sprite: string; frame?: number });
 
 export interface MapDef {
@@ -517,6 +518,8 @@ export interface Stats {
   def: number;
 }
 export interface ItemEffect {
+  practiceOnly?: boolean;
+  practiceBuff?: 'basket' | 'clover';
   heal?: number;
   energy?: number;
   /** 학습 도우미: 틀린 카드 표시 / 지나온 길 표시 / 힌트 보기 */
@@ -526,7 +529,7 @@ export interface ItemDef {
   id: string;
   name: string;
   icon: string;
-  kind: 'equip' | 'consumable' | 'helper' | 'material' | 'quest';
+  kind: 'equip' | 'cosmetic' | 'consumable' | 'helper' | 'material' | 'quest';
   slot?: EquipSlot;
   rarity: Rarity;
   stats?: Partial<Stats>;
@@ -637,6 +640,8 @@ export interface PracticeState {
 
 export interface SaveData {
   practice?: PracticeState;
+  look?: { hat?: string };
+  upgrades?: Record<string, 1 | 2 | 3>;
   version: 1;
   classificationModel?: ClassificationModel;
   observations?: Record<string, { value: number; action: MobAction }[]>;

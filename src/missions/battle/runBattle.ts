@@ -94,8 +94,10 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
   const say = h('div', { class: 'robi-say' });
   const runBtn = h('button', { class: 'btn primary' }, '▶ 실행');
   const hintBtn = h('button', { class: 'btn accent' }, pxImg(icon('icon-hint'), 22), '힌트');
-  const appleBtn = h('button', { class: 'btn small' });
-  const jellyBtn = h('button', { class: 'btn small' });
+  const snacks = ['apple', 'jelly', 'honeyApple', 'bigJelly']
+    .map(id => ITEMS[id])
+    .filter(item => opts.practice || !item.effect?.practiceOnly)
+    .map(item => ({ item, button: h('button', { class: 'btn small' }) }));
   const fleeBtn = h('button', { class: 'btn small ghost', hidden: !opts.canFlee }, opts.practice ? '그만하기' : '도망가기');
   const bottom = h(
     'div',
@@ -108,7 +110,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     forecastBox,
     h('div', { style: 'height:8px' }),
     say,
-    h('div', { class: 'row end', style: 'margin-top:8px' }, fleeBtn, appleBtn, jellyBtn, hintBtn, runBtn),
+    h('div', { class: 'row end', style: 'margin-top:8px' }, fleeBtn, ...snacks.map(s => s.button), hintBtn, runBtn),
   );
   app.ui.dock.append(top, bottom);
 
@@ -148,12 +150,11 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     const use = energyUse();
     setBar(myEn, battle.energy - use, battle.energy, `에너지 ${battle.energy - use} / ${battle.energy}`);
     myEn.classList.toggle('over', use > battle.energy);
-    appleBtn.textContent = `사과 ${s.itemQty('apple')}`;
-    appleBtn.prepend(pxImg(icon(ITEMS.apple.icon), 20));
-    appleBtn.disabled = busy || s.itemQty('apple') === 0 || battle.playerHp >= stats.maxHp;
-    jellyBtn.textContent = `젤리 ${s.itemQty('jelly')}`;
-    jellyBtn.prepend(pxImg(icon(ITEMS.jelly.icon), 20));
-    jellyBtn.disabled = busy || s.itemQty('jelly') === 0;
+    for (const { item, button } of snacks) {
+      const label = item.id === 'apple' ? '사과' : item.id === 'jelly' ? '젤리' : item.name;
+      button.replaceChildren(pxImg(icon(item.icon), 20), label + ' ' + s.itemQty(item.id));
+      button.disabled = busy || !s.itemQty(item.id) || (!!item.effect?.heal && battle.playerHp >= stats.maxHp);
+    }
     runBtn.disabled = busy;
     editor?.setLocked(busy);
     hintBtn.disabled = busy;
@@ -316,21 +317,21 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
 
   editor?.onChange(() => { renderGrid(); refreshBars(); });
 
-  appleBtn.addEventListener('click', () => {
-    if (busy || !s.removeItem('apple')) return;
-    battle.healPlayer(ITEMS.apple.effect?.heal ?? 10);
-    playSfx('heal');
-    renderGrid();
-    refreshBars();
-  });
-  jellyBtn.addEventListener('click', () => {
-    if (busy || !s.removeItem('jelly')) return;
-    battle.addEnergy(ITEMS.jelly.effect?.energy ?? 2);
-    playSfx('item');
-    talk('에너지가 늘었어요!\n이번 차례에 더 쓸 수 있어요.', 'good');
-    renderGrid();
-    refreshBars();
-  });
+  for (const { item, button } of snacks) {
+    button.addEventListener('click', () => {
+      if (busy || button.disabled || !s.removeItem(item.id)) return;
+      if (item.effect?.heal) {
+        battle.healPlayer(item.effect.heal);
+        playSfx('heal');
+      } else if (item.effect?.energy) {
+        battle.addEnergy(item.effect.energy);
+        playSfx('item');
+        talk('에너지가 늘었어요!\n이번 차례에 더 쓸 수 있어요.', 'good');
+      }
+      renderGrid();
+      refreshBars();
+    });
+  }
   hintBtn.addEventListener('click', () => {
     hints++;
     talk(`힌트: ${opts.hint ?? '몹의 예고를 보고, 공격·강타에는 막기, 나머지에는 공격을 놓아 봐요.'}`, 'hint');

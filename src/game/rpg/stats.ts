@@ -1,3 +1,4 @@
+import { equippedHp } from './craft';
 import { ITEMS } from '../../data/rpg/items';
 import { baseSlots, baseStats } from '../../data/rpg/levels';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
@@ -6,6 +7,7 @@ import type { SaveData, Stats } from '../../data/schema';
 /** 레벨 + 장비로 계산한 능력치 */
 export function derivedStats(save: SaveData): Stats {
   const s = baseStats(save.level);
+  s.maxHp += equippedHp(save);
   for (const id of Object.values(save.equipment)) {
     const item = id ? ITEMS[id] : undefined;
     if (!item?.stats) continue;

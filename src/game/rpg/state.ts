@@ -1,6 +1,9 @@
 import { MAZE_ROUNDS } from '../../data/minigames/maze';
 import { decodeMaze, encodeMaze } from '../../minigames/maze/mazeCode';
 import { getMission, getPart, requiredMissions } from '../../data/chapters';
+import { RECIPES, type Cost } from '../../data/rpg/recipes';
+import { costReason, craftReason, nextUpgrade } from './craft';
+import { practiceFor, todayKey } from './practice';
 import { ITEMS } from '../../data/rpg/items';
 import { DECORATIONS, decorReason, shopOffers } from '../../data/rpg/shop';
 import { MOBS } from '../../data/rpg/mobs';
@@ -257,7 +260,7 @@ export class GameState {
 
   equip(id: string): boolean {
     const item = ITEMS[id];
-    if (!item?.slot || this.itemQty(id) < 1) return false;
+    if (item?.kind !== 'equip' || !item.slot || this.itemQty(id) < 1) return false;
     this.data.equipment[item.slot] = id;
     this.data.hp = Math.min(this.data.hp, this.stats.maxHp);
     this.changed();
@@ -284,10 +287,51 @@ export class GameState {
     this.setHp(this.stats.maxHp);
   }
 
-  /** 소모품 쓰기(전투 밖: 회복 사과만) */
+  /** 비용을 모두 확인한 뒤 변경 알림 없이 한 번에 차감해요. */
+  private pay(cost: Cost): void {
+    this.data.inventory = this.data.inventory.map(it => ({
+      ...it, qty: it.qty - (cost.materials[it.id] ?? 0),
+    })).filter(it => it.qty > 0);
+    this.data.coins -= cost.coins;
+  }
+
+  craft(id: string): boolean {
+    const recipe = RECIPES.find(r => r.id === id);
+    if (!recipe || craftReason(this.data, recipe)) return false;
+    this.pay(recipe);
+    if (recipe.group === 'decor') this.setFlag('decor:' + id);
+    else this.addItem(id);
+    return true;
+  }
+
+  upgrade(id: string): boolean {
+    const next = nextUpgrade(this.data, id);
+    if (!next || costReason(this.data, next)) return false;
+    this.pay(next);
+    (this.data.upgrades ??= {})[id] = next.stars;
+    this.changed();
+    return true;
+  }
+
+  setLookHat(id: string | null): boolean {
+    if (id !== null && (ITEMS[id]?.kind !== 'cosmetic' || !this.itemQty(id))) return false;
+    this.data.look = id ? { hat: id } : {};
+    this.changed();
+    return true;
+  }
+
+  /** 소모품 쓰기(전투 밖: 회복 사과와 다음 전리품 도구) */
   useItem(id: string): boolean {
     const item = ITEMS[id];
-    if (item?.kind !== 'consumable' || !item.effect?.heal) return false;
+    if (item?.kind !== 'consumable' || item.effect?.practiceOnly) return false;
+    const buff = item.effect?.practiceBuff;
+    if (buff) {
+      const current = practiceFor(this.data, todayKey(new Date()));
+      if (current.buffs?.[buff] || !this.itemQty(id)) return false;
+      this.data.practice = { ...current, buffs: { ...current.buffs, [buff]: true } };
+      return this.removeItem(id);
+    }
+    if (!item.effect?.heal) return false;
     if (this.data.hp >= this.stats.maxHp) return false;
     if (!this.removeItem(id)) return false;
     this.setHp(this.data.hp + item.effect.heal);

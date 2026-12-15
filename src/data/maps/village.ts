@@ -131,6 +131,9 @@ export const village: MapDef = {
     { id: 'haru-shop', type: 'npc', at: { x: 3, y: 10 }, npc: 'explorer', shop: true, when: { mission: 'ch0-m5' }, talk: ['필요한 걸 함께 골라 봐요.'] },
     { id: 'haru-stand', type: 'prop', at: { x: 2, y: 10 }, sprite: 'prop-fruit-stand', solid: true, when: { mission: 'ch0-m5' } },
     // 마을 꾸미기: 길 위를 피해 놓고, 건물과 나무에 가려지지 않는 칸을 써요.
+    { id: 'decor-flower-arch', type: 'prop', at: { x: 9, y: 16 }, sprite: 'prop-flower-arch', solid: true, when: { flag: 'decor:flowerArch' } },
+    { id: 'decor-rainbow-pond', type: 'prop', at: { x: 15, y: 17 }, sprite: 'prop-rainbow-pond', solid: true, when: { flag: 'decor:rainbowPond' } },
+    { id: 'decor-robi-statue', type: 'prop', at: { x: 14, y: 13 }, sprite: 'prop-robi-statue', solid: true, when: { flag: 'decor:robiStatue' } },
     { id: 'decor-pots-1', type: 'prop', at: { x: 9, y: 9 }, sprite: 'prop-plant', solid: true, when: { flag: 'decor:pots' } },
     { id: 'decor-pots-2', type: 'prop', at: { x: 15, y: 11 }, sprite: 'prop-plant', solid: true, when: { flag: 'decor:pots' } },
     { id: 'decor-lanterns-1', type: 'prop', at: { x: 6, y: 5 }, sprite: 'prop-lamp', solid: true, when: { flag: 'decor:lanterns' } },

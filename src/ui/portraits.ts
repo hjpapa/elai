@@ -1,4 +1,5 @@
 import { NPCS } from '../data/npcs';
+import { visibleHat } from '../game/rpg/look';
 import { ITEMS } from '../data/rpg/items';
 import { ROBI_PARTS } from '../data/rpg/robiParts';
 import type { SaveData } from '../data/schema';
@@ -9,7 +10,7 @@ export function playerLook(save: SaveData, frame = 0): string {
   const layers = [{ key: 'char-player', frame }];
   for (const slot of ['hat', 'tool'] as const) {
     const id = save.equipment[slot];
-    const overlay = id ? ITEMS[id]?.overlay : undefined;
+    const overlay = slot === 'hat' ? visibleHat(save) : id ? ITEMS[id]?.overlay : undefined;
     if (overlay) layers.push({ key: overlay, frame });
   }
   return composite(layers);

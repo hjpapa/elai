@@ -1,0 +1,19 @@
+.craft-window .panel-body { display:flex; flex-direction:column; gap:8px; }
+.craft-window p { margin:3px 0; font-size:16px; }
+.craft-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.craft-tabs .btn { padding:4px 0; font-size:16px; }
+.craft-window .btn { min-height:40px; }
+.craft-status,.craft-heading,.craft-pay,.craft-needs,.craft-need { display:flex; align-items:center; gap:7px; }
+.craft-status { color:#ffdf83; min-height:38px; font-size:16px; }
+.craft-list { overflow:auto; overscroll-behavior:contain; display:grid; gap:10px; }
+.craft-list article { border:2px solid var(--line); border-radius:12px; background:var(--panel2); padding:10px; }
+.craft-heading strong { color:#ffe7aa; }
+.craft-needs { flex-wrap:wrap; margin:8px 0; }
+.craft-need { flex-wrap:wrap; background:#182232; color:#c2f7d4; border:1px solid currentColor; border-radius:9px; padding:5px; font:inherit; font-size:15px; min-height:38px; cursor:pointer; }
+.craft-pay { justify-content:space-between; font-size:16px; }
+.craft-pay button { flex:none; }
+.craft-list .short { color:#ffaaa4; }
+@media (prefers-reduced-motion:no-preference) {
+  .craft-status img { animation:craft-pop .38s ease-out; }
+}
+@keyframes craft-pop { from { transform: translateY(12px) scale(.5); } 65% { transform:translateY(-4px) scale(1.15); } }

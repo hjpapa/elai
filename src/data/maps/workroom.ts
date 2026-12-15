@@ -34,7 +34,7 @@ export const workroom: MapDef = {
     { id: 'plant', type: 'prop', at: { x: 2, y: 1 }, sprite: 'prop-plant', solid: true },
     { id: 'lamp', type: 'prop', at: { x: 3, y: 1 }, sprite: 'prop-floorlamp', solid: true },
     { id: 'toybox', type: 'prop', at: { x: 7, y: 1 }, sprite: 'prop-toybox', solid: true },
-    { id: 'workbench', type: 'prop', at: { x: 8, y: 1 }, sprite: 'prop-workbench', solid: true },
+    { id: 'workbench', type: 'craft', at: { x: 8, y: 1 }, sprite: 'prop-workbench' },
     ...dollSeats,
     { id: 'to-village', type: 'portal', at: { x: 6, y: 7 }, to: { map: 'village', at: { x: 20, y: 8 } }, label: '코딩 마을', sprite: 'tile-doormat' },
   ],

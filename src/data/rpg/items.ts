@@ -37,6 +37,16 @@ const list: ItemDef[] = [
   { id: 'wordFeather', name: '말풍선 깃털', icon: 'icon-item-word-feather', kind: 'material', rarity: 'uncommon', desc: '수다 앵무새 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
   { id: 'fairStone', name: '균형 돌', icon: 'icon-item-fair-stone', kind: 'material', rarity: 'rare', desc: '장난 그림자 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
   { id: 'rainbowShard', name: '무지개 조각', icon: 'icon-item-rainbow-shard', kind: 'material', rarity: 'legend', desc: '연습 대결에서 가끔 나와요.\n공방에서 쓰는 재료예요.' },
+  { id: 'honeyApple', name: '꿀 사과', icon: 'icon-item-honey-apple', kind: 'consumable', rarity: 'uncommon', effect: { heal: 20, practiceOnly: true }, desc: '체력을 20만큼 회복해요.\n연습 대결에서만 써요.' },
+  { id: 'bigJelly', name: '큰 에너지 젤리', icon: 'icon-item-big-jelly', kind: 'consumable', rarity: 'uncommon', effect: { energy: 4, practiceOnly: true }, desc: '이번 차례 에너지가 4 늘어요.\n연습 대결에서만 써요.' },
+  { id: 'lootBasket', name: '재료 바구니', icon: 'icon-item-basket', kind: 'consumable', rarity: 'uncommon', effect: { practiceBuff: 'basket' }, desc: '다음 연습 대결 전리품에\n장 재료가 하나 더 들어가요.' },
+  { id: 'luckyClover', name: '행운 클로버', icon: 'icon-item-clover', kind: 'consumable', rarity: 'rare', effect: { practiceBuff: 'clover' }, desc: '다음 연습 대결 전리품에서\n무지개 조각을 얻을 확률이 두 배예요.' },
+  { id: 'flowerCrown', name: '꽃 화관', icon: 'icon-item-flower-crown', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-flower', rarity: 'uncommon', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
+  { id: 'crystalBand', name: '수정 머리띠', icon: 'icon-item-crystal-band', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-crystal', rarity: 'uncommon', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
+  { id: 'sandHood', name: '사막 두건', icon: 'icon-item-sand-hood', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-sand', rarity: 'uncommon', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
+  { id: 'featherCap', name: '깃털 모자', icon: 'icon-item-feather-cap', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-feather', rarity: 'rare', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
+  { id: 'starBeanie', name: '별 털모자', icon: 'icon-item-star-beanie', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-beanie', rarity: 'rare', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
+  { id: 'rainbowCap', name: '무지개 모자', icon: 'icon-item-rainbow-cap', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-rainbow', rarity: 'legend', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
 ];
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]));

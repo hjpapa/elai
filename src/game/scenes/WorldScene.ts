@@ -1,4 +1,6 @@
 import { showEnding } from '../../ui/ending';
+import { visibleHat } from '../rpg/look';
+import { openCraft } from '../../ui/craft';
 import { openShop } from '../../ui/shop';
 import { storyForVisit } from '../rpg/story';
 import { shouldShowEnding } from '../rpg/ending';
@@ -100,6 +102,7 @@ const ACTION_LABEL: Partial<Record<MapObject['type'], string>> = {
   pickup: '줍기',
   mob: '정화하기',
   game: '놀이하기',
+  craft: '만들기',
 };
 
 /** 맵 분위기별 배경색·배경 음악·전투 바닥 */
@@ -493,6 +496,7 @@ export class WorldScene extends Phaser.Scene {
         v.image = image(obj.sprite ?? 'prop-portal', frame);
         break;
       }
+      case 'craft':
       case 'prop':
         v.image = image(obj.sprite, obj.frame ?? 0);
         break;
@@ -507,7 +511,7 @@ export class WorldScene extends Phaser.Scene {
     const d = app.state.data;
     return (['hat', 'tool'] as const).flatMap((slot) => {
       const id = d.equipment[slot];
-      const o = id ? ITEMS[id]?.overlay : undefined;
+      const o = slot === 'hat' ? visibleHat(d) : id ? ITEMS[id]?.overlay : undefined;
       return o ? [o] : [];
     });
   }
@@ -1152,6 +1156,8 @@ export class WorldScene extends Phaser.Scene {
         return this.usePortal(v);
       case 'pickup':
         return this.pickUp(v);
+      case 'craft':
+        return openCraft();
       case 'game':
         return this.playGame(v);
       default:
@@ -1315,7 +1321,11 @@ export class WorldScene extends Phaser.Scene {
       const result = {
         title: '연습 대결 성공!', success: true, stars, reward, knownItems,
         bonus: items.length && BONUS_STREAKS.includes(next.streak) ? `${next.streak}연승! 재료를 하나 더 얻었어요.` : undefined,
-        message: next.loot >= DAILY_LOOT ? '오늘 전리품은 다 모았어요.\n내일 또 겨뤄요!' : undefined,
+        message: [
+          items.length && current.buffs?.basket && '재료 바구니를 썼어요.',
+          items.length && current.buffs?.clover && '행운 클로버를 썼어요.',
+          next.loot >= DAILY_LOOT && '오늘 전리품은 다 모았어요.\n내일 또 겨뤄요!',
+        ].filter(Boolean).join('\n'),
       };
       await showResult(result);
       return;

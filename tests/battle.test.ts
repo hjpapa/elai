@@ -302,6 +302,20 @@ describe('5장 내 분류 모델 전투', () => {
       }
     }
   });
+  it('Lv18 장비 네 개를 모두 ★3으로 강화해도 공격만으로 분류를 건너뛸 수 없어요', () => {
+    const gear = ['starCap', 'scribeBrush', 'dataVest', 'researchBoots'];
+    const save = player(18, gear);
+    save.robiParts = ['wheel', 'memoryChip', 'sensor', 'dataLens', 'learningChip'];
+    const before = derivedStats(save);
+    save.upgrades = Object.fromEntries(gear.map(id => [id, 3 as const]));
+    const stats = derivedStats(save);
+    expect(stats).toEqual({ ...before, maxHp: before.maxHp + 24 });
+    for (const id of ['shapeSlime', 'shiftKing']) {
+      const b = finish(new Battle({ stats, hp: stats.maxHp, slots: programSlots(save), mob: MOBS[id], classificationModel: model }), repeat(12, cards('attack')));
+      expect(b.outcome, id).not.toBe('win');
+    }
+  });
+
   it('게임에 쓰는 씨앗에서는 Lv18 좋은 장비로도 공격만 반복해서는 이기지 못해요',()=>{
     for(const id of ['shapeSlime','shiftKing']){
       const save=player(18,['starCap','scribeBrush','dataVest','researchBoots']);save.robiParts=['wheel','memoryChip','sensor','dataLens','learningChip'];
