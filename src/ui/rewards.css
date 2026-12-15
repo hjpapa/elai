@@ -1,0 +1,58 @@
+.reward .loot-common { --rim: #a7b3c4; }
+.reward .loot-uncommon { --rim: #65d99c; }
+.reward .loot-rare { --rim: #71b9ff; }
+.reward .loot-legend {
+  --rim: #ffd56a;
+  background: linear-gradient(110deg, #54344c, #373869, #174553, #504321);
+}
+
+.reward .reward-pill[class*="loot-"] {
+  position: relative;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  border-color: var(--rim);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--rim) 42%, transparent);
+}
+
+.reward .new-item {
+  color: #302414;
+  background: #ffe594;
+  padding: 2px 6px;
+  font-size: 14px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reward .rainbow-shard::before,
+  .reward .rainbow-shard::after {
+    content: '✦';
+    position: absolute;
+    top: -13px;
+    left: 8px;
+    color: #fff6bb;
+    text-shadow: 0 0 6px #ffbd37;
+    pointer-events: none;
+    animation: shard-glint 900ms ease-in-out 2 both;
+  }
+  .reward .rainbow-shard::after {
+    inset: auto 10px -12px auto;
+    animation-delay: 300ms;
+  }
+}
+
+@keyframes shard-glint {
+  0%, 100% { opacity: 0; transform: scale(.4); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reward .stars img { animation: none; }
+}
+
+@media (max-width: 400px) {
+  .reward h2 { font-size: 24px; }
+  .reward .reward-pill { font-size: 16px; gap: 4px; padding: 4px 8px; }
+  .reward .special { font-size: 16px; padding: 6px; }
+}
