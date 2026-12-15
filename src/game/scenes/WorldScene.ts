@@ -1,5 +1,6 @@
 import { showEnding } from '../../ui/ending';
 import { visibleHat } from '../rpg/look';
+import { openDaily, notifyDaily } from '../../ui/daily';
 import { openCraft } from '../../ui/craft';
 import { openShop } from '../../ui/shop';
 import { storyForVisit } from '../rpg/story';
@@ -103,6 +104,7 @@ const ACTION_LABEL: Partial<Record<MapObject['type'], string>> = {
   mob: '정화하기',
   game: '놀이하기',
   craft: '만들기',
+  board: '보기',
 };
 
 /** 맵 분위기별 배경색·배경 음악·전투 바닥 */
@@ -292,7 +294,11 @@ export class WorldScene extends Phaser.Scene {
     this.time.addEvent({ delay: 1300, loop: true, callback: () => this.wanderMobs() });
     this.offState = s.on((e) => {
       if (e.type === 'change') this.dirty = true;
+      if (e.type === 'challenge') notifyDaily(e);
+      if (e.type === 'collection') app.ui.toast('새 칭호!\n' + e.titles.join(' · '), icon('icon-star'), 3500);
     });
+    // 업데이트 전부터 수집 조건을 채운 저장도 확인해요.
+    s.checkCollections();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.offState?.();
       this.scale.off(Phaser.Scale.Events.RESIZE, this.fitZoom, this);
@@ -496,6 +502,7 @@ export class WorldScene extends Phaser.Scene {
         v.image = image(obj.sprite ?? 'prop-portal', frame);
         break;
       }
+      case 'board':
       case 'craft':
       case 'prop':
         v.image = image(obj.sprite, obj.frame ?? 0);
@@ -1156,6 +1163,8 @@ export class WorldScene extends Phaser.Scene {
         return this.usePortal(v);
       case 'pickup':
         return this.pickUp(v);
+      case 'board':
+        return openDaily();
       case 'craft':
         return openCraft();
       case 'game':

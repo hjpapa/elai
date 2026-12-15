@@ -1,6 +1,8 @@
 import { MAZE_ROUNDS } from '../../data/minigames/maze';
 import { decodeMaze, encodeMaze } from '../../minigames/maze/mazeCode';
 import { getMission, getPart, requiredMissions } from '../../data/chapters';
+import { newCollectionTitles } from './collection';
+import { advanceDaily, dailyFor, type DailyEvent } from './daily';
 import { RECIPES, type Cost } from '../../data/rpg/recipes';
 import { costReason, craftReason, nextUpgrade } from './craft';
 import { practiceFor, todayKey } from './practice';
@@ -16,6 +18,8 @@ import { derivedStats, helpers, programSlots } from './stats';
 
 export type StateEvent =
   | { type: 'change' }
+  | { type: 'collection'; titles: string[] }
+  | { type: 'challenge'; ids: string[]; stamped: boolean; title?: string; material: string; coins: number }
   | { type: 'levelUp'; level: number }
   | { type: 'item'; id: string; qty: number }
   | { type: 'mission'; id: string; record: MissionRecord };
@@ -234,13 +238,25 @@ export class GameState {
     return true;
   }
 
+  checkCollections(): void {
+    const titles = newCollectionTitles(this.data);
+    if (!titles.length) return;
+    this.data.titles.push(...titles);
+    this.emit({ type: 'collection', titles });
+    this.changed();
+  }
+
   addItem(id: string, qty = 1): void {
     if (!ITEMS[id] || qty <= 0) return;
     const slot = this.data.inventory.find((s) => s.id === id);
     if (slot) slot.qty += qty;
     else this.data.inventory.push({ id, qty });
-    if (!this.data.dex.items.includes(id)) this.data.dex.items.push(id);
+    if (!this.data.dex.items.includes(id)) {
+      this.data.dex.items.push(id);
+      this.checkCollections();
+    }
     this.emit({ type: 'item', id, qty });
+    if (ITEMS[id].kind === 'material') this.progressDaily({ kind: 'materials', count: qty });
     this.changed();
   }
 
@@ -295,12 +311,37 @@ export class GameState {
     this.data.coins -= cost.coins;
   }
 
+  prepareDaily(day = todayKey(new Date())) {
+    const next = dailyFor(this.data, day);
+    if (next && this.data.daily !== next) {
+      this.data.daily = next;
+      this.changed();
+    }
+    return next;
+  }
+
+  progressDaily(event: DailyEvent): void {
+    const result = advanceDaily(this.data, todayKey(new Date()), event);
+    if (!result) return;
+    const { next, completed, coins, material, stamped, title } = result;
+    // 완료를 먼저 기록해 보상 재료도 수집에 세되 같은 도전을 다시 지급하지 않아요.
+    this.data.daily = next;
+    if (completed.length) {
+      this.emit({ type: 'challenge', ids: completed, stamped, title, material, coins });
+      this.applyReward({ coins, items: [{ id: material, qty: completed.length }], title });
+    } else this.changed();
+  }
+
   craft(id: string): boolean {
     const recipe = RECIPES.find(r => r.id === id);
     if (!recipe || craftReason(this.data, recipe)) return false;
+    this.prepareDaily();
     this.pay(recipe);
-    if (recipe.group === 'decor') this.setFlag('decor:' + id);
-    else this.addItem(id);
+    if (recipe.group === 'decor') {
+      this.setFlag('decor:' + id);
+      this.checkCollections();
+    } else this.addItem(id);
+    this.progressDaily({ kind: 'craft' });
     return true;
   }
 
@@ -418,6 +459,17 @@ export class GameState {
     if (next > prev) rec[round] = next;
     this.changed();
     return { first: prev === 0, improved: prev > 0 && next > prev };
+  }
+
+  recordTime(game: string, round: string, ms: number): number | undefined {
+    if (!Number.isSafeInteger(ms) || ms < 1) return;
+    const times = this.data.minigameTimes ??= {};
+    const rounds = times[game] ??= {};
+    const previous = rounds[round];
+    if (previous !== undefined && previous <= ms) return;
+    rounds[round] = ms;
+    this.changed();
+    return previous;
   }
 
   saveMazeWork(round: string, code: string): void {

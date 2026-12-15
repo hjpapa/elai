@@ -472,6 +472,7 @@ export type MapObject =
     })
   | (ObjectBase & { type: 'prop'; sprite: string; solid?: boolean; frame?: number })
   /** 놀이 기계: 옆에서 말하기(Space)·누르기로 미니게임을 열어요. 늘 길을 막아요. */
+  | (ObjectBase & { type: 'board'; sprite: string; frame?: number })
   | (ObjectBase & { type: 'craft'; sprite: string; frame?: number })
   | (ObjectBase & { type: 'game'; game: string; sprite: string; frame?: number });
 
@@ -639,6 +640,15 @@ export interface PracticeState {
 }
 
 export interface SaveData {
+  daily?: {
+    day: string;
+    picks: string[];
+    progress: Record<string, number>;
+    done: string[];
+    coins: number;
+    stamps: number;
+  };
+  minigameTimes?: Record<string, Record<string, number>>;
   practice?: PracticeState;
   look?: { hat?: string };
   upgrades?: Record<string, 1 | 2 | 3>;

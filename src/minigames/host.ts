@@ -41,7 +41,11 @@ export class MinigameHost {
         const handle = app.ui.panel(() => undefined, { title: def.title, wide: true, className: `minigame minigame-${gameId}`, onClose: settle });
         const heading = handle.body.parentElement?.querySelector('.panel-head h2');
         const s = app.state;
+        let timer: { round: string; start: number } | undefined;
         const ctx: MinigameContext = {
+          roundStarted: round => {
+            timer = { round, start: performance.now() };
+          },
           root: handle.body,
           icon,
           sfx: playSfx,
@@ -50,7 +54,17 @@ export class MinigameHost {
           unlocked: (cond) => app.demo || minigameUnlocked(s, cond),
           hasFlag: (name) => s.hasFlag(name),
           clear: (roundId, stars, firstReward) => {
+            const elapsed = timer?.round === roundId ? Math.max(1, Math.round(performance.now() - timer.start)) : undefined;
+            timer = undefined;
             const rec = s.recordMinigame(gameId, roundId, stars);
+            const old = elapsed === undefined ? undefined : s.recordTime(gameId, roundId, elapsed);
+            const improved = old !== undefined && elapsed !== undefined;
+            s.progressDaily({ kind: 'game', improved });
+            if (improved) {
+              app.ui.toast(`새 기록! ${old / 1000}초 → ${elapsed / 1000}초`, icon('icon-star'), 3500);
+              app.ui.root.querySelector('.toast:last-child')?.classList.add('daily-notice');
+              playSfx('combo');
+            }
             if (!rec.first || !firstReward) return rec;
             const sum = s.applyReward({ flags: firstReward.flags, title: firstReward.title });
             return { ...rec, ...(sum.title ? { title: sum.title } : {}) };

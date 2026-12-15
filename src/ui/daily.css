@@ -1,0 +1,22 @@
+.daily-totals { display:flex; gap:6px; justify-content:space-between; flex-wrap:wrap; color:#ffe599; margin-bottom:12px; }
+.daily-window article { display:grid; grid-template-columns:1fr auto; gap:8px; padding:12px; margin-bottom:8px; background:var(--panel2); border:2px solid var(--line); border-radius:12px; }
+.daily-window progress { grid-column:1/-1; width:100%; height:14px; accent-color:#7adeb5; }
+.daily-window .done { color:#ffe599; border-color:#e6ba60; }
+.daily-window p { margin:6px 0; font-size:16px; }
+.daily-next { color:#b1e9ff; }
+.toast-layer .daily-notice { visibility:visible; max-width:94%; overflow-wrap:anywhere; }
+@media (max-width:400px) {
+  .daily-window article { padding:9px; font-size:16px; }
+  .daily-totals { font-size:16px; }
+  .toast-layer .daily-notice { padding:6px; font-size:15px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .daily-stamp img { animation:stamp-land .35s ease-out; }
+}
+@keyframes stamp-land {
+  from { transform:scale(2) rotate(-25deg); opacity:0; }
+  70% { transform:scale(.85); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .toast-layer .daily-notice { animation:none; transform:none; }
+}

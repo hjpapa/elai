@@ -36,7 +36,7 @@ it('가게와 공방 장식을 모두 놓아도 하루와 모든 마을 시설�
     if(o.id.startsWith('decor-')) {
       expect(objectVisible(map.id,o,state)).toBe(true);
       expect(map.objects.filter(other=>other.at.x===o.at.x && other.at.y===o.at.y)).toHaveLength(1);
-    } else if(['portal','npc','chest','sign'].includes(o.type) && objectVisible(map.id,o,state)) {
+    } else if(['portal','npc','chest','sign','board'].includes(o.type) && objectVisible(map.id,o,state)) {
       expect(reachable(map,o,state),o.id).toBe(true);
     }
   }

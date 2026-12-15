@@ -1,3 +1,4 @@
+import { collectionProgress, materialSource } from '../game/rpg/collection';
 import { CATALOG } from '../minigames/catalog';
 import { CHAPTERS } from '../data/chapters';
 import { ITEMS } from '../data/rpg/items';
@@ -78,11 +79,18 @@ export function openDex(): void {
         grid.append(h('article', { class: 'dex-card' },
           pxImg(icon(game.icon), 40), h('h3', {}, game.name), h('div', {}, game.building),
           h('p', {}, '받은 별 ' + total + ' / ' + stars.length * 3),
-          total ? h('div', { class: 'dex-rounds' }, ...stars.map((n, i) => h('span', {}, (i + 1) + '판 · 별 ' + n + '개')))
+          total ? h('div', { class: 'dex-rounds' }, ...stars.map((n, i) => {
+            const time = d.minigameTimes?.[game.id]?.[game.rounds[i].id];
+            return h('span', {}, (i + 1) + '판 · 별 ' + n + '개',
+              time ? h('small', { style: 'display:block;overflow-wrap:anywhere' }, '내 기록 ' + time / 1000 + '초') : null);
+          }))
             : h('p', { class: 'muted' }, '아직 해 보지 않았어요.'),
           d.titles.includes(game.title) ? h('p', {}, '칭호 · ' + game.title) : null));
       }
     } else if (tab === 'items') {
+      body.append(h('div', { class: 'row', style: 'margin-bottom:10px' },
+        ...collectionProgress(d).reverse().map(c => h('span', { class: 'chip' },
+          c.label + ' ' + c.current + '/' + c.total + (c.current === c.total ? ' ★' : '')))));
       for (const it of Object.values(ITEMS)) {
         const known = d.dex.items.includes(it.id);
         grid.append(
@@ -91,6 +99,7 @@ export function openDex(): void {
             { class: `dex-card ${known ? '' : 'unknown'}` },
             pxImg(icon(it.icon), 40, '', known ? '' : 'silhouette'),
             h('h3', {}, known ? it.name : '???'),
+            it.kind === 'material' ? h('p', {}, materialSource(it.id)) : null,
             known ? h('p', {}, ...lines(it.desc)) : null,
           ),
         );

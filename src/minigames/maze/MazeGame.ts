@@ -43,6 +43,7 @@ export class MazeGame implements MinigameEngine {
         class: 'game-card', disabled: !open, 'aria-label': (i + 1) + '판 ' + round.title,
         onclick: () => {
           this.round = round;
+          this.ctx.roundStarted?.(round.id);
           const code = app.state.data.mazeWorks?.[round.id];
           this.rows = code && decodeMaze(code) || blank();
           this.tool = 'toggle';

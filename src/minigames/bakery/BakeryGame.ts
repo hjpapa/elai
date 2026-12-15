@@ -108,6 +108,7 @@ export class BakeryGame implements MinigameEngine {
     const ctx = this.ctx;
     clear(ctx.root);
     this.round = r;
+    this.ctx.roundStarted?.(r.id);
     this.choice = { ...(r.initial ?? {}) };
     this.customer = 0;
     this.privacyUsed = false;

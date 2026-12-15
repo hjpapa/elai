@@ -33,6 +33,8 @@ export interface BattleReport {
   /** 받은 피해 합계 */
   taken: number;
   maxHp: number;
+  bestGuard: number;
+  perfectRounds: number;
 }
 
 const CARDS: BattleCmd[] = ['attack', 'guard', 'heal', 'wait'];
@@ -341,6 +343,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
   newRound();
   talk(opts.practice && opts.intro ? opts.intro : mob.balanceRule ? battle.balanceLocked ? '자료가 치우쳐 보호막이 단단해요.\n먼저 자료 고치기 미션을 해요.' : `자료를 고쳐 보호막이 약해졌어요.\n체력 ${mob.hp} · 공격 ${mob.atk} · 방어 ${mob.def}` : opts.intro ?? (mob.classifyPattern ? '장난꾸러기만 정화해요.\n내 모델로 친구를 구별해요.' : `${mob.name}의 예고를 보고 카드를 놓아요.\n준비되면 ▶ 실행!`));
 
+  let chain = 0, bestGuard = 0, perfectRounds = 0;
   const outcome = await new Promise<BattleReport['outcome']>((resolve) => {
     fleeBtn.addEventListener('click', () => !busy && resolve('flee'));
     runBtn.addEventListener('click', async () => {
@@ -355,6 +358,12 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
       revealedTicks = 0;
       shownForecast = mob.forecastPattern ? battle.forecast() : null;
       const result = battle.runRound(program());
+      const attacks = result.ticks.filter(t => t.mobAction === 'attack' || t.mobAction === 'smash');
+      if (attacks.length && result.ticks.every(t => !t.taken)) perfectRounds++;
+      for (const tick of attacks) {
+        if (tick.guarded) bestGuard = Math.max(bestGuard, ++chain);
+        else if (tick.taken) chain = 0;
+      }
       shownTicks = result.ticks;
 
       let shownMobHp = battle.mobHp + result.ticks.reduce((n, t) => n + t.dealt - t.mobHealed, 0);
@@ -435,7 +444,12 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     else s.fullHeal();
     if (outcome === 'win') s.addDexMob(mobId);
   }
-  return { outcome, rounds: battle.round, hints, taken, maxHp: stats.maxHp };
+  s.progressDaily({
+    kind: 'battle', guards: bestGuard, perfect: perfectRounds,
+    practiceWin: opts.practice && outcome === 'win' ? mob.chapter : undefined,
+    threeStars: taken === 0,
+  });
+  return { outcome, rounds: battle.round, hints, taken, maxHp: stats.maxHp, bestGuard, perfectRounds };
 }
 
 export function battleStars(r: BattleReport): Stars {

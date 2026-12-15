@@ -123,6 +123,7 @@ export class SortGame implements MinigameEngine {
     const ctx = this.ctx;
     clear(ctx.root);
     this.round = r;
+    this.ctx.roundStarted?.(r.id);
     this.buttons = [];
     this.fails = 0;
     this.trace = null;

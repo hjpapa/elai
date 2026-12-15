@@ -132,6 +132,7 @@ export class FruitGame implements MinigameEngine {
     const ctx = this.ctx;
     clear(ctx.root);
     this.round = r;
+    this.ctx.roundStarted?.(r.id);
     this.box = [...(r.initial ?? [])];
     this.labels = {};
     this.report = null;

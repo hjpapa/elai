@@ -1,3 +1,4 @@
+import { openDaily } from './daily';
 import { app } from '../game/app';
 import { DEFAULT_VOLUME, playSfx, setSoundEnabled, setVolume } from '../fx/sfx';
 import { clear, h, lines } from './dom';
@@ -18,6 +19,7 @@ export function openMenu(): void {
     const timeLight = d.settings.timeLight !== false;
     clear(handle.body);
     handle.body.append(
+      h('button', { class: 'btn small', style: 'margin-bottom:12px', onclick: () => { handle.close(); openDaily(); } }, '오늘의 도전'),
       h(
         'div',
         { class: 'row', style: 'justify-content:space-between;margin-bottom:12px' },

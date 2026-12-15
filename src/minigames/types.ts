@@ -22,6 +22,8 @@ export interface MinigameContext {
   sfx(name: SfxName): void;
   /** 장착한 학습 도우미(디버그 안경은 틀린 블록을 짚어 줘요) */
   helpers: { debugGlasses: boolean };
+  /** 판을 고르거나 다시 시작했을 때만 알려요. */
+  roundStarted?(roundId: string): void;
   /** 판 id → 가장 좋은 별(성공한 판만 있어요) */
   best(): Readonly<Record<string, number>>;
   /** 열림 조건: 이 미션을 끝냈거나 이 로비 부품이 있으면 true. 조건이 없으면 true */
