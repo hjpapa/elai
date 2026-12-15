@@ -7,7 +7,7 @@ import { PRACTICE_MATERIALS } from '../src/data/rpg/loot';
 import { MOBS } from '../src/data/rpg/mobs';
 import { objFlag } from '../src/game/iso/mapRuntime';
 import { breakStreak, practiceFor, practiceOpen, rateBattle, rollPracticeLoot, todayKey } from '../src/game/rpg/practice';
-import { freshSave } from '../src/game/rpg/state';
+import { freshSave, GameState } from '../src/game/rpg/state';
 
 const day = '2026-12-31';
 const initial = practiceFor(freshSave('연습'), day);
@@ -102,4 +102,21 @@ it('미션·첫 정화·상자 경험치를 모두 모으면 2,037점으로 18�
   expect(mobs).toHaveLength(26);
   expect([missionXp, mobXp, chestXp]).toEqual([1342, 490, 205]);
   expect(levelForXp(missionXp + mobXp + chestXp)).toBe(18);
+});
+
+it('기존 저장에 연습 기록과 재료만 남고 체력과 학습 기록은 유지돼요', () => {
+  const save = freshSave('연습');
+  expect(save.practice).toBeUndefined();
+  const state = new GameState(save);
+  state.setHp(5);
+  const { xp, flags, missions, process } = structuredClone(save);
+  const { next, items, coins } = rollPracticeLoot(practiceFor(save, day), 'echoBat', 3, ordinary);
+  state.setPractice(next);
+  const reward = state.applyReward({ items, coins });
+  const restored = new GameState(JSON.parse(JSON.stringify(save)));
+  expect(reward.xp).toBe(0);
+  expect(restored.data).toMatchObject({ version: 1, hp: 5, xp, flags, missions, practice: next });
+  expect(restored.data.process).toEqual(process);
+  expect(restored.data.dex.items).toContain('echoCrystal');
+  expect(restored.itemQty('echoCrystal')).toBe(2);
 });

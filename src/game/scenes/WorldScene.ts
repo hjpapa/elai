@@ -11,6 +11,8 @@ import { ROBI_PARTS } from '../../data/rpg/robiParts';
 import type { Chapter, MapDef, MapObject, Point } from '../../data/schema';
 import { playMusic, playSfx, type MusicTheme } from '../../fx/sfx';
 import type { BattleSceneData } from './BattleScene';
+import { BONUS_STREAKS, DAILY_LOOT } from '../../data/rpg/loot';
+import { breakStreak, practiceFor, practiceOpen, rateBattle, rollPracticeLoot, todayKey } from '../rpg/practice';
 import { runBattle } from '../../missions/battle/runBattle';
 import { refreshUnlocked } from '../../services/remote';
 import { flushSave, requestSave } from '../../services/save';
@@ -871,7 +873,9 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     const near = this.near;
-    const sp = near && near.obj.type !== 'portal' && near.obj.type !== 'mob' ? (near.actor?.sprite ?? near.image) : undefined;
+    const canTalk = near && near.obj.type !== 'portal' &&
+      (near.obj.type !== 'mob' || app.state.hasFlag(objFlag.mob(this.def.id, near.obj.id)));
+    const sp = canTalk ? (near.actor?.sprite ?? near.image) : undefined;
     if (sp?.visible) {
       this.talkMark ??= fitArt(this.add.image(0, 0, 'icon-talk')).setOrigin(0.5, 1).setDepth(900001);
       this.talkMark.setVisible(true).setPosition(sp.x, sp.y - sp.displayHeight * sp.originY - 1);
@@ -883,6 +887,9 @@ export class WorldScene extends Phaser.Scene {
   /** 행동 단추·키 안내의 말. 건물 안의 문은 '나가기'예요. */
   private actionLabel(o: MapObject): string | null {
     if (o.type === 'portal' && this.def.theme === 'room') return '나가기';
+    if (o.type === 'mob' && app.state.hasFlag(objFlag.mob(this.def.id, o.id))) {
+      return practiceOpen(app.state.data, this.def.id, o) ? '연습 대결' : '말하기';
+    }
     return ACTION_LABEL[o.type] ?? null;
   }
 
@@ -1288,6 +1295,29 @@ export class WorldScene extends Phaser.Scene {
     const mob = MOBS[v.obj.mob];
     if (s.hasFlag(objFlag.mob(this.def.id, v.obj.id))) {
       await app.ui.dialogue([{ who: 'robi', text: `${mob.name}: "${mob.purified}"` }]);
+      if (!practiceOpen(s.data, this.def.id, v.obj)) return;
+      if (!await app.ui.confirm('연습 대결을 해 볼까요?', '겨뤄 볼게요', '다음에요')) return;
+      const report = await runBattle(v.obj.mob, {
+        practice: true, canFlee: true, floor: THEME[this.def.theme].floor,
+        prefill: mob.prefill, intro: '연습 대결이에요.\n져도 괜찮아요!',
+      });
+      const current = practiceFor(s.data, todayKey(new Date()));
+      if (report.outcome !== 'win') {
+        s.setPractice(breakStreak(current));
+        app.ui.toast('연습이 끝났어요. 다시 해 봐요!');
+        return;
+      }
+      const stars = rateBattle(report);
+      const { items, coins, next } = rollPracticeLoot(current, v.obj.mob, stars, Math.random);
+      const knownItems = new Set(s.data.dex.items);
+      s.setPractice(next);
+      const reward = s.applyReward({ items, coins });
+      const result = {
+        title: '연습 대결 성공!', success: true, stars, reward, knownItems,
+        bonus: items.length && BONUS_STREAKS.includes(next.streak) ? `${next.streak}연승! 재료를 하나 더 얻었어요.` : undefined,
+        message: next.loot >= DAILY_LOOT ? '오늘 전리품은 다 모았어요.\n내일 또 겨뤄요!' : undefined,
+      };
+      await showResult(result);
       return;
     }
     const report = await runBattle(v.obj.mob, {
@@ -1299,9 +1329,11 @@ export class WorldScene extends Phaser.Scene {
     if (report.outcome === 'win') {
       s.setFlag(objFlag.mob(this.def.id, v.obj.id));
       const drops = (mob.drops ?? []).filter((d) => Math.random() < d.chance).map((d) => ({ id: d.item, qty: 1 }));
+      const knownItems = new Set(s.data.dex.items);
       const reward = s.applyReward({ xp: mob.xp, coins: mob.coins, items: drops });
       this.dirty = true;
-      await showResult({ title: '정화 성공!', success: true, message: `${mob.name}: "${mob.purified}"`, reward });
+      const result = { title: '정화 성공!', success: true, message: `${mob.name}: "${mob.purified}"`, reward, stars: rateBattle(report), knownItems };
+      await showResult(result);
     } else if (report.outcome === 'flee') {
       this.graceUntil = this.time.now + 4000;
       app.ui.toast('살짝 물러났어요. 준비되면 다시 다가가요.');

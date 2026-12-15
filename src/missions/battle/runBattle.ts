@@ -4,6 +4,7 @@ import { MOBS } from '../../data/rpg/mobs';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
 import { MAPS } from '../../data/maps';
 import type { BattleCmd, Block, Mission, MobAction } from '../../data/schema';
+import { rateBattle } from '../../game/rpg/practice';
 import { app } from '../../game/app';
 import { Battle, CARD_COST, programCost, type Forecast, type TickEvent } from '../../game/battle/sim';
 import type { BattleScene, BattleSceneData } from '../../game/scenes/BattleScene';
@@ -21,6 +22,7 @@ export interface BattleOptions {
   /** 첫 라운드에 미리 들어 있는 카드(버그 벌레) */
   prefill?: Block[];
   canFlee?: boolean;
+  practice?: boolean;
   floor?: BattleSceneData['floor'];
 }
 
@@ -55,7 +57,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
   const s = app.state;
   const stats = s.stats;
   const forecastUnlocked = s.data.robiParts.some(id => ROBI_PARTS[id]?.unlocks.forecast);
-  const battle = new Battle({ stats, hp: s.data.hp, slots: s.slots, mob: originalMob, balanceReady: !!originalMob.balanceRule && s.hasFlag(originalMob.balanceRule.flag), observations: s.data.observations?.[mobId], classificationModel: s.data.classificationModel, forecast: forecastUnlocked });
+  const battle = new Battle({ stats, hp: opts.practice ? stats.maxHp : s.data.hp, slots: s.slots, mob: originalMob, balanceReady: !!originalMob.balanceRule && s.hasFlag(originalMob.balanceRule.flag), observations: s.data.observations?.[mobId], classificationModel: s.data.classificationModel, forecast: forecastUnlocked });
   const mob = battle.mob;
   const battleCards: BattleCmd[] = s.data.robiParts.some(id => ROBI_PARTS[id]?.unlocks.cards?.includes('scan')) ? [...CARDS, 'scan'] : CARDS;
   const repeatUnlocked = s.data.robiParts.some(id => ROBI_PARTS[id]?.unlocks.repeat);
@@ -94,7 +96,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
   const hintBtn = h('button', { class: 'btn accent' }, pxImg(icon('icon-hint'), 22), '힌트');
   const appleBtn = h('button', { class: 'btn small' });
   const jellyBtn = h('button', { class: 'btn small' });
-  const fleeBtn = h('button', { class: 'btn small ghost', hidden: !opts.canFlee }, '도망가기');
+  const fleeBtn = h('button', { class: 'btn small ghost', hidden: !opts.canFlee }, opts.practice ? '그만하기' : '도망가기');
   const bottom = h(
     'div',
     { class: 'battle-bottom' + (programMode ? ' program-mode' : '') },
@@ -336,7 +338,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
 
   renderPalette();
   newRound();
-  talk(mob.balanceRule ? battle.balanceLocked ? '자료가 치우쳐 보호막이 단단해요.\n먼저 자료 고치기 미션을 해요.' : `자료를 고쳐 보호막이 약해졌어요.\n체력 ${mob.hp} · 공격 ${mob.atk} · 방어 ${mob.def}` : opts.intro ?? (mob.classifyPattern ? '장난꾸러기만 정화해요.\n내 모델로 친구를 구별해요.' : `${mob.name}의 예고를 보고 카드를 놓아요.\n준비되면 ▶ 실행!`));
+  talk(opts.practice && opts.intro ? opts.intro : mob.balanceRule ? battle.balanceLocked ? '자료가 치우쳐 보호막이 단단해요.\n먼저 자료 고치기 미션을 해요.' : `자료를 고쳐 보호막이 약해졌어요.\n체력 ${mob.hp} · 공격 ${mob.atk} · 방어 ${mob.def}` : opts.intro ?? (mob.classifyPattern ? '장난꾸러기만 정화해요.\n내 모델로 친구를 구별해요.' : `${mob.name}의 예고를 보고 카드를 놓아요.\n준비되면 ▶ 실행!`));
 
   const outcome = await new Promise<BattleReport['outcome']>((resolve) => {
     fleeBtn.addEventListener('click', () => !busy && resolve('flee'));
@@ -378,11 +380,16 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
         taken += t.taken;
         setBar(myHp, shownHp, stats.maxHp, `체력 ${shownHp} / ${stats.maxHp}`);
         setBar(mobHp, shownMobHp, mob.hp, `${shownMobHp} / ${mob.hp}`);
-        await sleep(TICK_MS);
+        const last = t === result.ticks[result.ticks.length - 1];
+        if (last) scene.events.emit('round-complete', result.ticks);
+        // 연습 승리에는 정화 연출이 없어 마지막 차례의 글을 읽을 시간을 남겨요.
+        await sleep(last && opts.practice && result.outcome === 'win' ? 750 : TICK_MS);
       }
       if (result.outcome === 'win') {
-        await scene.purify();
-        playSfx('purify');
+        if (!opts.practice) {
+          await scene.purify();
+          playSfx('purify');
+        }
         resolve('win');
         return;
       }
@@ -422,15 +429,16 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
   app.ui.hud.hidden = false;
   playMusic(prevMusic);
 
-  if (outcome === 'win' || outcome === 'flee') s.setHp(battle.playerHp);
-  else s.fullHeal();
-  if (outcome === 'win') s.addDexMob(mobId);
+  if (!opts.practice) {
+    if (outcome === 'win' || outcome === 'flee') s.setHp(battle.playerHp);
+    else s.fullHeal();
+    if (outcome === 'win') s.addDexMob(mobId);
+  }
   return { outcome, rounds: battle.round, hints, taken, maxHp: stats.maxHp };
 }
 
 export function battleStars(r: BattleReport): Stars {
-  if (r.taken === 0) return 3;
-  return r.taken <= r.maxHp * 0.3 ? 2 : 1;
+  return rateBattle(r);
 }
 
 /** 전투 미션(연습 전투, 보스) */
