@@ -106,7 +106,9 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private roundComplete(ticks: readonly TickEvent[]): void {
-    if (ticks.length && ticks.every(t => t.taken === 0)) {
+    // 몹이 한 번이라도 덤벼든 실행에서 하나도 다치지 않았을 때만이에요(쉬기·힘 모으기만 한 실행은 빼요).
+    const attacked = ticks.some(t => t.mobAction === 'attack' || t.mobAction === 'smash');
+    if (attacked && ticks.every(t => t.taken === 0)) {
       this.floatText('완벽!', 0, this.heroPos.y + 20, '#ffdc69', 13);
     }
   }
