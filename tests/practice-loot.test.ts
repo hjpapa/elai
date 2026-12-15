@@ -120,3 +120,32 @@ it('기존 저장에 연습 기록과 재료만 남고 체력과 학습 기록�
   expect(restored.data.dex.items).toContain('echoCrystal');
   expect(restored.itemQty('echoCrystal')).toBe(2);
 });
+
+it('같은 종류라도 정화한 자리에서만, 그 몹의 장을 끝낸 뒤에 열려요', () => {
+  for (const map of Object.values(MAPS)) {
+    for (const obj of map.objects) {
+      if (obj.type !== 'mob') continue;
+      const save = freshSave('연습');
+      save.flags[objFlag.mob(map.id, obj.id)] = true;
+      expect(practiceOpen(save, map.id, obj)).toBe(false);
+      save.flags[MOBS[obj.mob].chapter + '-clear'] = true;
+      expect(practiceOpen(save, map.id, obj)).toBe(true);
+      for (const other of map.objects) {
+        if (other.type === 'mob' && other.id !== obj.id) {
+          expect(practiceOpen(save, map.id, other)).toBe(false);
+        }
+      }
+    }
+  }
+});
+
+it('물러나도 하루 지급 횟수는 이어지고 연승 보너스는 다시 세어요', () => {
+  let current = initial;
+  for (let win = 1; win <= 7; win++) {
+    if (win === 3) current = breakStreak(current);
+    const loot = rollPracticeLoot(current, 'vineSlime', 3, ordinary);
+    expect(loot.items[0]?.qty).toBe([2, 2, 2, 2, 3, 2, undefined][win - 1]);
+    current = loot.next;
+  }
+  expect(current).toMatchObject({ loot: 6, streak: 5, coins: 18, best: { vineSlime: 3 } });
+});
