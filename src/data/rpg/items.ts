@@ -29,6 +29,14 @@ const list: ItemDef[] = [
   { id: 'starCap', name: '별길 모자', icon: 'icon-item-rangerhat', kind: 'equip', slot: 'hat', rarity: 'rare', stats: { maxHp: 7, def: 3 }, overlay: 'equip-hat-ranger', desc: '별지기가 건넨 따뜻한 모자예요.\n체력과 몸을 지키는 힘이 늘어요.' },
   { id: 'scribeBrush', name: '정직한 기록 붓', icon: 'icon-item-brush', kind: 'equip', slot: 'tool', rarity: 'rare', stats: { atk: 4, maxEn: 2 }, overlay: 'equip-tool-brush', desc: '확인한 사실을 적는 기록 붓이에요.\n고치는 힘과 최대 에너지가 늘어요.' },
   { id: 'ethicsCloak', name: '함께 자라는 망토', icon: 'icon-item-cloak', kind: 'equip', slot: 'outfit', rarity: 'legend', stats: { maxHp: 10, def: 3 }, desc: '다른 친구를 존중하는 약속을 담아요.\n체력과 몸을 지키는 힘이 늘어요.' },
+  { id: 'echoCrystal', name: '메아리 수정', icon: 'icon-item-echo-crystal', kind: 'material', rarity: 'common', desc: '메아리 박쥐 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
+  { id: 'mirageSand', name: '신기루 모래', icon: 'icon-item-mirage-sand', kind: 'material', rarity: 'common', desc: '신기루 도마뱀 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
+  { id: 'numberShell', name: '숫자 조개', icon: 'icon-item-number-shell', kind: 'material', rarity: 'common', desc: '안개 해파리 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
+  { id: 'lensShard', name: '렌즈 조각', icon: 'icon-item-lens-shard', kind: 'material', rarity: 'uncommon', desc: '변신 슬라임 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
+  { id: 'cometPiece', name: '꼬리별 조각', icon: 'icon-item-comet-piece', kind: 'material', rarity: 'uncommon', desc: '별똥 여우 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
+  { id: 'wordFeather', name: '말풍선 깃털', icon: 'icon-item-word-feather', kind: 'material', rarity: 'uncommon', desc: '수다 앵무새 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
+  { id: 'fairStone', name: '균형 돌', icon: 'icon-item-fair-stone', kind: 'material', rarity: 'rare', desc: '장난 그림자 연습 대결에서 얻어요.\n공방에서 쓰는 재료예요.' },
+  { id: 'rainbowShard', name: '무지개 조각', icon: 'icon-item-rainbow-shard', kind: 'material', rarity: 'legend', desc: '연습 대결에서 가끔 나와요.\n공방에서 쓰는 재료예요.' },
 ];
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]));

@@ -3,6 +3,8 @@ import type { BattleCmd, MobAction, MobDef, SaveData } from '../../data/schema';
 import { ITEMS } from '../../data/rpg/items';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
 import { ASSET_BY_KEY, MOB_FRAMES, originOf } from '../assets';
+import { playSfx } from '../../fx/sfx';
+import type { TickEvent } from '../battle/sim';
 import { fitArt } from '../density';
 import { isoToScreen } from '../iso/iso';
 import { BATTLE_ZOOM, canvasRatio, crispZoom } from '../screen';
@@ -22,6 +24,7 @@ export class BattleScene extends Phaser.Scene {
   private robi: Phaser.GameObjects.Image[] = [];
   private mob!: Phaser.GameObjects.Sprite;
   private mobDef!: MobDef;
+  private guardChain = 0;
   private heroPos = { x: 0, y: 0 };
   private mobPos = { x: 0, y: 0 };
   /** 2배 그림의 발밑 그림자(달려들기·물러서기를 따라가요) */
@@ -33,6 +36,9 @@ export class BattleScene extends Phaser.Scene {
 
   create(data: BattleSceneData): void {
     this.mobDef = data.mob;
+    this.guardChain = 0;
+    this.events.on('round-complete', this.roundComplete, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('round-complete', this.roundComplete, this));
     this.shadows = [];
     const cam = this.cameras.main;
     cam.setBackgroundColor('#1b1f2a');
@@ -99,21 +105,33 @@ export class BattleScene extends Phaser.Scene {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  private celebrate(x: number, y: number): void {
-    for (let i = 0; i < 7; i++) {
-      const angle = i * Math.PI * 2 / 7;
+  private roundComplete(ticks: readonly TickEvent[]): void {
+    // 몹이 한 번이라도 덤벼든 실행에서 하나도 다치지 않았을 때만이에요(쉬기·힘 모으기만 한 실행은 빼요).
+    const attacked = ticks.some(t => t.mobAction === 'attack' || t.mobAction === 'smash');
+    if (attacked && ticks.every(t => t.taken === 0)) {
+      this.floatText('완벽!', 0, this.heroPos.y + 20, '#ffdc69', 13);
+    }
+  }
+
+  private celebrate(x: number, y: number, large = false): void {
+    if (this.reducedMotion) return;
+    const count = large ? 10 : 7;
+    for (let i = 0; i < count; i++) {
+      const angle = i * Math.PI * 2 / count;
       const star = fitArt(this.add.image(x + Math.cos(angle) * 9, y + Math.sin(angle) * 7, 'fx-sparkle', i % 4)).setDepth(5001);
-      this.tweens.add({ targets: star, x: this.reducedMotion ? star.x : x + Math.cos(angle) * 23,
-        y: this.reducedMotion ? star.y : y + Math.sin(angle) * 18, alpha: 0, duration: 320,
+      if (large) star.setScale(star.scale * 1.5);
+      this.tweens.add({ targets: star, x: x + Math.cos(angle) * (large ? 30 : 23),
+        y: y + Math.sin(angle) * (large ? 23 : 18), alpha: 0, duration: 320,
         ease: 'Quad.easeOut', onComplete: () => star.destroy() });
     }
   }
 
   private fx(key: string, x: number, y: number, frames: number): Promise<void> {
+    if (this.reducedMotion) return wait(this, frames * 60);
     if (!this.textures.exists(key)) return Promise.resolve();
     const img = fitArt(this.add.image(x, y, key, 0)).setDepth(5000);
-    if (!this.reducedMotion && key === 'fx-heal') this.tweens.add({ targets: img, y: y - 8, duration: frames * 60 });
-    if (!this.reducedMotion && key === 'fx-guard') this.tweens.add({ targets: img, scale: img.scale * 1.12, duration: 90, yoyo: true });
+    if (key === 'fx-heal') this.tweens.add({ targets: img, y: y - 8, duration: frames * 60 });
+    if (key === 'fx-guard') this.tweens.add({ targets: img, scale: img.scale * 1.12, duration: 90, yoyo: true });
     return new Promise((resolve) => {
       let f = 0;
       const timer = this.time.addEvent({
@@ -144,12 +162,16 @@ export class BattleScene extends Phaser.Scene {
     );
   }
 
-  private floatText(text: string, x: number, y: number, color: string): void {
+  private floatText(text: string, x: number, y: number, color: string, size = 10): void {
     const t = this.add
-      .text(x, y, text, { fontFamily: 'Jua, sans-serif', fontSize: '10px', color, stroke: '#000000', strokeThickness: 2 })
+      .text(x, y, text, { fontFamily: 'Jua, sans-serif', fontSize: `${size}px`, color, stroke: '#000000', strokeThickness: 2 })
       .setOrigin(0.5, 1)
       .setDepth(6000)
       .setResolution(4);
+    if (this.reducedMotion) {
+      this.time.delayedCall(650, () => t.destroy());
+      return;
+    }
     this.tweens.add({ targets: t, y: y - 14, alpha: 0, duration: 900, ease: 'Quad.easeOut', onComplete: () => t.destroy() });
   }
 
@@ -181,8 +203,16 @@ export class BattleScene extends Phaser.Scene {
       await this.lunge([this.mob], -10, 0);
       if (guarded) {
         await this.fx('fx-guard', this.heroPos.x, this.heroPos.y - 12, 3);
-        this.floatText('막았어요!', this.heroPos.x, this.heroPos.y - 26, '#a8dcff');
+        this.guardChain++;
+        if (action === 'smash') this.celebrate(this.heroPos.x, this.heroPos.y - 12, true);
+        if (this.guardChain >= 2) {
+          this.floatText(`연속 막기 ×${this.guardChain}`, -18, this.heroPos.y - 26, '#8ff3ff', 12);
+          playSfx('combo');
+        } else {
+          this.floatText('막았어요!', this.heroPos.x, this.heroPos.y - 26, '#a8dcff');
+        }
       } else {
+        this.guardChain = 0;
         if (!this.reducedMotion) this.cameras.main.shake(action === 'smash' ? 150 : 90, action === 'smash' ? 0.004 : 0.002);
         await Promise.all([this.fx('fx-hit', this.heroPos.x, this.heroPos.y - 12, 3), this.recoil(this.hero)]);
         this.floatText(`-${taken}`, this.heroPos.x, this.heroPos.y - 26, '#ff9a8f');

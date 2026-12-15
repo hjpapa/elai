@@ -270,6 +270,11 @@ export class GameState {
     this.changed();
   }
 
+  setPractice(value: NonNullable<SaveData['practice']>): void {
+    this.data.practice = value;
+    this.changed();
+  }
+
   setHp(hp: number): void {
     this.data.hp = Math.max(0, Math.min(this.stats.maxHp, Math.round(hp)));
     this.changed();

@@ -623,7 +623,20 @@ export type MissionProcess =
 export type CodeOutcome = 'success' | 'wrongPaint' | 'bump' | 'notReached' | 'missingGems' | 'tooLong';
 /** 저장한 과정 기록: 미션마다 처음 끝낸 판 하나예요. replay는 기록을 모으기 전에 끝낸 미션을 다시 한 판이에요. */
 export type ProcessRecord = MissionProcess & { at: string; replay?: true };
+export interface PracticeState {
+  /** 기기 지역 날짜가 바뀌면 전리품 횟수·별가루·연승만 초기화해요. */
+  day: string;
+  loot: number;
+  coins: number;
+  streak: number;
+  /** 무지개 조각을 받지 못한 전리품 횟수 */
+  sinceRare: number;
+  best?: Record<string, 1 | 2 | 3>;
+  buffs?: { basket?: boolean; clover?: boolean };
+}
+
 export interface SaveData {
+  practice?: PracticeState;
   version: 1;
   classificationModel?: ClassificationModel;
   observations?: Record<string, { value: number; action: MobAction }[]>;

@@ -1,3 +1,5 @@
+import './rewards.css';
+import { RARE_MATERIAL } from '../data/rpg/loot';
 import { ITEMS } from '../data/rpg/items';
 import { baseSlots } from '../data/rpg/levels';
 import { ROBI_PARTS } from '../data/rpg/robiParts';
@@ -13,6 +15,8 @@ export interface ResultView {
   stars?: number;
   explain?: string;
   reward?: RewardSummary;
+  /** 전투 보상을 받기 직전 도감에 있던 아이템 */
+  knownItems?: ReadonlySet<string>;
   bonus?: string;
   message?: string;
   /** 다시 해서 별을 올렸을 때 */
@@ -28,9 +32,17 @@ export function showResult(v: ResultView): Promise<void> {
     const pills = h('div', { class: 'reward-list' });
     if (r?.xp) pills.append(h('span', { class: 'reward-pill' }, pxImg(icon('icon-xp'), 24), `경험치 +${r.xp}`));
     if (r?.coins) pills.append(h('span', { class: 'reward-pill' }, pxImg(icon('icon-coin'), 24), `별가루 +${r.coins}`));
+    const rainbow = r?.items.some(it => it.id === RARE_MATERIAL);
     for (const it of r?.items ?? []) {
       const def = ITEMS[it.id];
-      if (def) pills.append(h('span', { class: 'reward-pill' }, pxImg(icon(def.icon), 24), `${def.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`));
+      if (!def) continue;
+      const isNew = v.knownItems && !v.knownItems.has(it.id);
+      const sparkle = it.id === RARE_MATERIAL ? ' rainbow-shard' : '';
+      pills.append(h('span', { class: `reward-pill loot-${def.rarity}${sparkle}` },
+        pxImg(icon(def.icon), 24),
+        h('span', {}, `${def.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`),
+        isNew ? h('b', { class: 'new-item' }, '새 아이템!') : null,
+      ));
     }
     for (const id of v.parts ?? []) {
       const p = ROBI_PARTS[id];
@@ -66,6 +78,7 @@ export function showResult(v: ResultView): Promise<void> {
       handle.close();
       resolve();
     };
-    playSfx(v.success ? (r?.levelUps.length ? 'levelup' : 'success') : 'fail');
+    if (rainbow) playSfx('rare');
+    else playSfx(v.success ? (r?.levelUps.length ? 'levelup' : 'success') : 'fail');
   });
 }
