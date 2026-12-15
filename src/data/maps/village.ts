@@ -133,7 +133,7 @@ export const village: MapDef = {
     // 마을 꾸미기: 길 위를 피해 놓고, 건물과 나무에 가려지지 않는 칸을 써요.
     { id: 'challenge-board', type: 'board', at: { x: 9, y: 11 }, sprite: 'prop-challenge-board' },
     { id: 'decor-flower-arch', type: 'prop', at: { x: 9, y: 16 }, sprite: 'prop-flower-arch', solid: true, when: { flag: 'decor:flowerArch' } },
-    { id: 'decor-rainbow-pond', type: 'prop', at: { x: 15, y: 17 }, sprite: 'prop-rainbow-pond', solid: true, when: { flag: 'decor:rainbowPond' } },
+    { id: 'decor-rainbow-pond', type: 'prop', at: { x: 16, y: 15 }, sprite: 'prop-rainbow-pond', solid: true, when: { flag: 'decor:rainbowPond' } },
     { id: 'decor-robi-statue', type: 'prop', at: { x: 14, y: 13 }, sprite: 'prop-robi-statue', solid: true, when: { flag: 'decor:robiStatue' } },
     { id: 'decor-pots-1', type: 'prop', at: { x: 9, y: 9 }, sprite: 'prop-plant', solid: true, when: { flag: 'decor:pots' } },
     { id: 'decor-pots-2', type: 'prop', at: { x: 15, y: 11 }, sprite: 'prop-plant', solid: true, when: { flag: 'decor:pots' } },
