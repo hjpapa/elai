@@ -1273,6 +1273,181 @@
       "density": 2
     },
     {
+      "key": "icon-item-echo-crystal",
+      "file": "icon/icon-item-echo-crystal.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-mirage-sand",
+      "file": "icon/icon-item-mirage-sand.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-number-shell",
+      "file": "icon/icon-item-number-shell.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-lens-shard",
+      "file": "icon/icon-item-lens-shard.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-comet-piece",
+      "file": "icon/icon-item-comet-piece.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-word-feather",
+      "file": "icon/icon-item-word-feather.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-fair-stone",
+      "file": "icon/icon-item-fair-stone.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-rainbow-shard",
+      "file": "icon/icon-item-rainbow-shard.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-honey-apple",
+      "file": "icon/icon-item-honey-apple.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-big-jelly",
+      "file": "icon/icon-item-big-jelly.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-basket",
+      "file": "icon/icon-item-basket.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-clover",
+      "file": "icon/icon-item-clover.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-flower-crown",
+      "file": "icon/icon-item-flower-crown.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-crystal-band",
+      "file": "icon/icon-item-crystal-band.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-sand-hood",
+      "file": "icon/icon-item-sand-hood.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-feather-cap",
+      "file": "icon/icon-item-feather-cap.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-star-beanie",
+      "file": "icon/icon-item-star-beanie.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-rainbow-cap",
+      "file": "icon/icon-item-rainbow-cap.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-data-vest",
+      "file": "icon/icon-item-data-vest.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-research-boots",
+      "file": "icon/icon-item-research-boots.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-star-cap",
+      "file": "icon/icon-item-star-cap.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-scribe-brush",
+      "file": "icon/icon-item-scribe-brush.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-ethics-cloak",
+      "file": "icon/icon-item-ethics-cloak.png",
+      "density": 2
+    },
+    {
+      "key": "equip-hat-flower",
+      "file": "overlay/equip-hat-flower.png",
+      "density": 2
+    },
+    {
+      "key": "equip-hat-crystal",
+      "file": "overlay/equip-hat-crystal.png",
+      "density": 2
+    },
+    {
+      "key": "equip-hat-sand",
+      "file": "overlay/equip-hat-sand.png",
+      "density": 2
+    },
+    {
+      "key": "equip-hat-feather",
+      "file": "overlay/equip-hat-feather.png",
+      "density": 2
+    },
+    {
+      "key": "equip-hat-beanie",
+      "file": "overlay/equip-hat-beanie.png",
+      "density": 2
+    },
+    {
+      "key": "equip-hat-rainbow",
+      "file": "overlay/equip-hat-rainbow.png",
+      "density": 2
+    },
+    {
+      "key": "equip-hat-star",
+      "file": "overlay/equip-hat-star.png",
+      "density": 2
+    },
+    {
+      "key": "equip-tool-scribe",
+      "file": "overlay/equip-tool-scribe.png",
+      "density": 2
+    },
+    {
+      "key": "prop-flower-arch",
+      "file": "prop/prop-flower-arch.png",
+      "density": 2
+    },
+    {
+      "key": "prop-rainbow-pond",
+      "file": "prop/prop-rainbow-pond.png",
+      "density": 2
+    },
+    {
+      "key": "prop-robi-statue",
+      "file": "prop/prop-robi-statue.png",
+      "density": 2
+    },
+    {
+      "key": "prop-challenge-board",
+      "file": "prop/prop-challenge-board.png",
+      "density": 2
+    },
+    {
       "key": "fx-hit",
       "file": "fx/fx-hit.png",
       "density": 2
