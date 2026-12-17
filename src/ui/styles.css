@@ -1736,6 +1736,39 @@ h3 {
 .battle-records { margin-top: 6px; font-size: 13px; }
 .battle-records summary { cursor: pointer; padding: 4px; }
 
+/* 반복·조건 전투는 차례가 길어요. 넓은 화면에서는 카드 옆에 안내를 두어 경기장을 가리지 않아요. */
+.battle-bottom.program-mode { max-height: 58dvh; overflow-y: auto; overscroll-behavior: contain; }
+.battle-bottom.program-mode .ticks, .battle-bottom.program-mode .battle-records { margin-bottom: 6px; }
+.battle-bottom.program-mode .intent { justify-content: center; }
+.battle-bottom.program-mode .editor:not(.locked) .pblock:disabled { opacity: .5; cursor: not-allowed; }
+@media (min-width: 960px) {
+  .battle-bottom.program-mode {
+    width: min(1160px, calc(100% - 24px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 354px;
+    grid-template-areas: "ticks ticks" "editor bars" "editor records" "editor say" "editor actions";
+    column-gap: 14px;
+  }
+  .battle-bottom.program-mode .ticks { grid-area: ticks; margin-top: 0; }
+  .battle-bottom.program-mode .intent { min-height: 52px; }
+  .battle-bottom.program-mode .intent img { width: 24px; height: 24px; }
+  .battle-bottom.program-mode .bslot { min-height: 52px; }
+  .battle-bottom.program-mode .fighters { grid-area: bars; margin-bottom: 0; }
+  .battle-bottom.program-mode .editor { grid-area: editor; gap: 4px; }
+  .battle-bottom.program-mode .editor .palette { margin-bottom: 0; gap: 4px; }
+  .battle-bottom.program-mode .pblock .cost { padding: 0 3px; }
+  .battle-bottom.program-mode .pblock { font-size: 15px; padding: 4px 6px; gap: 3px; }
+  .battle-bottom.program-mode .pblock img { width: 22px; height: 22px; }
+  .battle-bottom.program-mode .battle-records, .battle-bottom.program-mode .battle-forecast { grid-area: records; }
+  .battle-bottom.program-mode .battle-forecast { margin: 4px 0; padding: 4px 6px; }
+  .battle-bottom.program-mode .robi-say { grid-area: say; font-size: 15px; padding: 4px 6px; gap: 5px; }
+  .battle-bottom.program-mode .row.end { grid-area: actions; gap: 4px; }
+  .battle-bottom.program-mode .row.end .btn { padding: 4px; gap: 3px; font-size: 14px; }
+}
+@media (min-width: 1100px) and (min-height: 760px) {
+  .battle-bottom.program-mode .editor .program { max-height: 222px; }
+}
+
 .battle-forecast { margin-top: 8px; padding: 8px; border: 1px solid var(--line, #4b5563); border-radius: 8px; }
 .battle-forecast p { margin: 4px 0; font-size: 12px; line-height: 1.5; }
 .battle-forecast strong, .battle-forecast summary { font-size: 12px; line-height: 1.5; }

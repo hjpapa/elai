@@ -39,6 +39,7 @@ export const COND_LABEL: Record<Cond, string> = {
   codeOne: '숫자가 1이라면',
   enemyAttack: '몹이 공격한다면',
   enemyGuard: '몹이 막는다면',
+  enemyIdle: '몹이 멍하니 있다면',
   enemyCharge: '몹이 힘을 모은다면',
   enemySmash: '몹이 강타한다면',
   lowHp: '내 체력이 적다면',

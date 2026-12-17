@@ -257,7 +257,39 @@ describe('4장 데이터 관찰과 규칙', () => {
     const learnedCopy = battle.clone();learnedCopy.observations[0].value = 99;
     expect(battle.observations[0].value).toBe(1);
     expect(battle.preview(waveProgram)).toEqual(Array(12).fill(null));
-    expect(battle.test('enemyGuard')).toBe(false);
+    // 다음 물결은 2예요. 같은 차례에서 관찰 여부만 다르게 비교해요.
+    expect(battle.values(1)).toEqual([2]);
+    const unobserved = battle.clone();
+    unobserved.observations.length = 0;
+    expect(unobserved.test('enemyGuard')).toBe(false);
+    expect(battle.test('enemyGuard')).toBe(true);
+  });
+  it('살펴본 행동 3종과 공격 조건은 관찰 후에만 반응하고, 공격은 강타도 포함해요', () => {
+    for (const id of ['fogJelly', 'ledgerOcto']) {
+      for (const cond of ['enemyGuard', 'enemyIdle', 'enemySmash', 'enemyAttack'] as const) {
+        const b = setup(id);
+        const rule = repeat(12, [{ t: 'if', cond, yes: cards('wait'), no: cards('guard') }]);
+        const unseen = b.clone().runRound(rule);
+        expect(unseen.ticks.every(t => t.card === 'guard' && t.unknownWave !== undefined)).toBe(true);
+        b.runRound(observeProgram);
+        expect(b.preview(rule)).toEqual(Array(12).fill(null));
+        const observed = b.runRound(rule);
+        const expected = cond === 'enemyGuard' ? 'guard' : cond === 'enemyIdle' ? 'idle' : 'smash';
+        expect(observed.ticks.some(t => t.card === 'wait')).toBe(true);
+        for (const tick of observed.ticks) {
+          expect(tick.unknownWave).toBeUndefined();
+          expect(tick.card).toBe(tick.mobAction === expected ? 'wait' : 'guard');
+        }
+      }
+      for (const cond of ['enemyAttack', 'enemySmash'] as const) {
+        const rule = repeat(12, [{ t: 'if', cond, yes: cards('guard'), no: cards('attack') }]);
+        expect(finish(setup(id), rule).outcome).toBe('lose');
+        const b = setup(id);
+        b.runRound(observeProgram);
+        expect(finish(b, rule).outcome).toBe('win');
+        expect(b.playerHp).toBe(b.stats.maxHp);
+      }
+    }
   });
   it('관찰 카드를 쓰기 전의 차례는 기록하지 않고, 같은 관찰을 중복하지 않아요', () => {
     const b = setup('fogJelly');

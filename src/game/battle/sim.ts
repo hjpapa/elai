@@ -53,7 +53,7 @@ export interface TickEvent {
   forecast?: Forecast;
   /** 이 차례에 실제로 수집한 기록 */
   observation?: Observation;
-  /** 기록이 없어서 물결 조건이 거짓이 된 물결 값(기록이 있었다면 참이었을 때만 적어요) */
+  /** 물결 높이나 행동을 물었지만 관찰 기록이 없어 판단하지 못한 값 */
   unknownWave?: number;
   classification?: { features: number[]; prediction: string | null; actual: string };
   /** 라운드 안의 차례(0부터) */
@@ -378,7 +378,7 @@ export class Battle {
   test(cond: Cond): boolean {
     if (cond === 'forecastRisk') return !!this.mob.forecastPattern && this.forecastEnabled && this.forecast().risk;
     if (this.mob.forecastPattern && (cond.startsWith('enemy') || cond === 'modelPlayful' || cond === 'waveHigh' || cond === 'waveMiddle')) return false;
-    if ((this.mob.dataPattern || this.mob.classifyPattern) && cond.startsWith('enemy')) return false;
+    if (this.mob.classifyPattern && cond.startsWith('enemy')) return false;
     if (cond === 'modelPlayful') return !!this.mob.classifyPattern && this.predictions(1)[0] === 'playful';
     if (this.mob.classifyPattern && (cond === 'waveHigh' || cond === 'waveMiddle')) return false;
     if (cond === 'waveHigh' || cond === 'waveMiddle') {
@@ -389,12 +389,27 @@ export class Battle {
       this.missedWave = value;
       return false;
     }
-    const now = this.intents(1)[0];
+    // 안개 속에서는 정답을 미리 읽지 않고, 같은 물결을 살펴봤을 때의 행동만 사용해요.
+    let now: MobAction;
+    if (this.mob.dataPattern && cond.startsWith('enemy')) {
+      const value = this.values(1)[0];
+      if (value === null) return false;
+      const row = this.observations.find(entry => entry.value === value);
+      if (!row) {
+        this.missedWave = value;
+        return false;
+      }
+      now = row.action;
+    } else {
+      now = this.intents(1)[0];
+    }
     switch (cond) {
       case 'enemyAttack':
         return now === 'attack' || now === 'smash';
       case 'enemyGuard':
         return now === 'guard';
+      case 'enemyIdle':
+        return now === 'idle';
       case 'enemyCharge':
         return now === 'charge';
       case 'enemySmash':

@@ -3,7 +3,7 @@ import { ITEMS } from '../../data/rpg/items';
 import { MOBS } from '../../data/rpg/mobs';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
 import { MAPS } from '../../data/maps';
-import type { BattleCmd, Block, Mission, MobAction } from '../../data/schema';
+import type { BattleCmd, Block, Mission, MobAction, MobDef } from '../../data/schema';
 import { rateBattle } from '../../game/rpg/practice';
 import { app } from '../../game/app';
 import { Battle, CARD_COST, programCost, type Forecast, type TickEvent } from '../../game/battle/sim';
@@ -12,7 +12,7 @@ import { currentMusic, playMusic, playSfx } from '../../fx/sfx';
 import { clear, h, lines, sleep } from '../../ui/dom';
 import { icon, pxImg } from '../../ui/icons';
 import { CMD_LABEL, INTENT_LABEL, cmdIcon, intentIcon } from '../../ui/labels';
-import { WAVE_TEXT, waveFeedback, wavesRecorded } from './guidance';
+import { battleConditions, battleGate, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced, WAVE_TEXT, waveFeedback, wavesRecorded } from './guidance';
 import { cmdKind, ProgramEditor } from '../../ui/programEditor';
 import { playerLook } from '../../ui/portraits';
 import type { MissionResult, Stars } from '../core/types';
@@ -41,16 +41,19 @@ export interface BattleReport {
 const CARDS: BattleCmd[] = ['attack', 'guard', 'heal', 'wait'];
 const TICK_MS = 260;
 
-function feedbackFor(ticks: TickEvent[]): { index: number; text: string } | null {
+function feedbackFor(mob: MobDef, ticks: TickEvent[]): { index: number; text: string } | null {
   for (const t of ticks) {
     if (t.balanceLocked && t.card === 'attack') return { index: t.tick, text: '자료의 치우침을 먼저 고쳐요.\n골렘의 보호막이 약해져요.' };
     if (t.classification?.actual === 'friend' && t.card === 'attack') return { index: t.tick, text: '친구를 공격해서 정화가 되돌아갔어요.\n내 모델이 친구라면 기다려요.' };
     if (t.classification?.actual === 'playful' && t.card !== 'attack') return { index: t.tick, text: '장난꾸러기를 두면 장난기가 자라요.\n내 모델이 장난꾸러기라면 공격해요.' };
+    if (t.taken > 0 && mob.hiddenPattern) return { index: t.tick, text: BATTLE_TEXT.sensorHint };
+    if (t.taken > 0 && mob.forecastPattern) return { index: t.tick, text: BATTLE_TEXT.forecastMiss };
     if (t.taken > 0 && t.mobAction === 'smash') return { index: t.tick, text: '강타를 막지 못했어요!\n강타 예고 칸에는 막기를 놓아요.' };
     if (t.taken > 0) return { index: t.tick, text: '공격 예고 칸에 막기를 놓으면\n다치지 않아요.' };
-    if (t.blocked) return { index: t.tick, text: '몹이 막을 때는 공격이 통하지 않아요.\n그때는 쉬거나 회복해요.' };
     if (t.wanted) return { index: t.tick, text: '에너지가 모자라서 카드가 쉬기로 바뀌었어요.' };
   }
+  const blocked = ticks.find(t => t.blocked);
+  if (blocked) return { index: blocked.tick, text: '몹이 막을 때는 공격이 통하지 않아요.\n그때는 쉬거나 회복해요.' };
   return null;
 }
 
@@ -62,11 +65,16 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
   const forecastUnlocked = s.data.robiParts.some(id => ROBI_PARTS[id]?.unlocks.forecast);
   const battle = new Battle({ stats, hp: opts.practice ? stats.maxHp : s.data.hp, slots: s.slots, mob: originalMob, balanceReady: !!originalMob.balanceRule && s.hasFlag(originalMob.balanceRule.flag), observations: s.data.observations?.[mobId], classificationModel: s.data.classificationModel, forecast: forecastUnlocked });
   const mob = battle.mob;
-  const battleCards: BattleCmd[] = s.data.robiParts.some(id => ROBI_PARTS[id]?.unlocks.cards?.includes('scan')) ? [...CARDS, 'scan'] : CARDS;
+  const battleCards: BattleCmd[] = mob.dataPattern && s.data.robiParts.some(id => ROBI_PARTS[id]?.unlocks.cards?.includes('scan')) ? [...CARDS, 'scan'] : CARDS;
   const repeatUnlocked = s.data.robiParts.some(id => ROBI_PARTS[id]?.unlocks.repeat);
-  const conditions = [...new Set(s.data.robiParts.flatMap(id => ROBI_PARTS[id]?.unlocks.conds ?? []))];
+  const conditions = battleConditions(mob, s.data.robiParts);
   const programMode = repeatUnlocked || conditions.length > 0;
-  const editor = programMode ? new ProgramEditor({ palette: battleCards, allowRepeat: repeatUnlocked, allowIf: conditions, maxBlocks: s.slots, maxRepeat: battle.ticksPerRound, costs: CARD_COST }, opts.prefill) : null;
+  const hasObserved = () => !!s.data.observations?.[mobId]?.length;
+  const editor = programMode ? new ProgramEditor({
+    palette: battleCards, allowRepeat: repeatUnlocked, allowIf: conditions,
+    ifLockReason: mob.dataPattern ? () => hasObserved() ? null : WAVE_TEXT.intro : undefined,
+    maxBlocks: s.slots, maxRepeat: battle.ticksPerRound, costs: CARD_COST,
+  }, opts.prefill) : null;
   editor?.el.classList.add('inline');
   const sm = app.game.scene;
   const worldOn = sm.isActive('World');
@@ -107,11 +115,11 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     { class: 'battle-bottom' + (programMode ? ' program-mode' : '') },
     h('div', { class: 'fighters' }, pxImg(playerLook(s.data), 40), h('div', { class: 'grow' }, myHp, myEn)),
     grid,
-    h('div', { style: 'height:8px' }),
+    !programMode && h('div', { style: 'height:8px' }),
     editor?.el ?? palette,
     records,
     forecastBox,
-    h('div', { style: 'height:8px' }),
+    !programMode && h('div', { style: 'height:8px' }),
     say,
     h('div', { class: 'row end', style: 'margin-top:8px' }, fleeBtn, ...snacks.map(s => s.button), hintBtn, runBtn),
   );
@@ -129,6 +137,13 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
 
   /** 저장된 관찰 기록의 물결 값(전투 중에는 차례마다 늘어나요) */
   const recordedWaves = () => new Set((s.data.observations?.[mobId] ?? []).map(row => row.value));
+  const battleIntro = () => {
+    if (mob.dataPattern) return hasObserved() ? WAVE_TEXT.introReady : WAVE_TEXT.intro;
+    if (mob.hiddenPattern) return BATTLE_TEXT.sensorIntro;
+    if (mob.classifyPattern) return BATTLE_TEXT.modelIntro;
+    if (mob.forecastPattern) return battle.round ? BATTLE_TEXT.forecastNext : BATTLE_TEXT.forecastIntro;
+    return opts.intro ?? `${mob.name}의 예고를 보고 카드를 놓아요.\n준비되면 ▶ 실행!`;
+  };
   const refreshRecords = () => {
     clear(recordTable);
     recordTable.append(h('thead', {}, h('tr', {}, h('th', {}, '물결'), h('th', {}, '관찰한 행동'))));
@@ -191,7 +206,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     }
     const details = h('details', {}, h('summary', {}, '전이 횟수·비율 보기'),
       h('table', { class: 'observation-table' }, h('thead', {}, h('tr', {}, h('th', {}, '다음 행동'), h('th', {}, '횟수'), h('th', {}, '비율'))), body));
-    forecastBox.append(details, h('p', { class: 'muted' }, '처음 보는 행동도 나올 수 있어요. 기록은 확실한 정답이 아니에요.'));
+    forecastBox.append(details, h('p', { class: 'muted' }, '기록이 많아도 예측은 틀릴 수 있어요.'));
   };
   const renderGrid = (marks: Map<number, 'run' | 'err'> = new Map()) => {
     renderForecast();
@@ -201,12 +216,10 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     clear(grid);
     grid.append(h('div', { class: 'muted', style: 'align-self:center' }, mob.name.length > 4 ? '몹' : mob.name));
     const values = shownValues ?? battle.values(n);
-    const known = recordedWaves();
-    /** 물결 칸: '만약'은 기록한 물결만 읽어서, 기록이 있는지 칸에 함께 적어요. */
+    /** 물결 높이만 보여 주고, 실제 행동은 그 차례를 실행할 때 공개해요. */
     const waveCell = (value: number | null) => value === null
       ? h('div', { class: 'intent unknown', 'aria-label': '실행할 때 알 수 있어요' }, '?')
-      : h('div', { class: 'intent unknown', 'aria-label': `물결 ${value}, ${known.has(value) ? '기록 있음' : '기록 없음'}` },
-        h('span', {}, '물결 ' + value), h('small', {}, known.has(value) ? '기록 ✓' : '기록 없음'));
+      : h('div', { class: 'intent unknown' }, '물결 ' + value);
     const features = shownFeatures ?? battle.features(n);
     const predictions = shownPredictions ?? battle.predictions(n);
     const labelName = (id: string | null | undefined) => id === 'playful' ? '장난' : id === 'friend' ? '친구' : '미학습';
@@ -227,7 +240,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
         ? sampleCell(i)
         : waveCell(values[i])
       : h('div', { class: 'intent ' + a }, pxImg(icon(intentIcon(a)), 32), INTENT_LABEL[a])));
-    grid.append(h('div', { class: 'muted', style: 'align-self:center' }, editor ? '미리 보기' : '나'));
+    grid.append(h('div', { class: 'muted', style: 'align-self:center' }, editor ? '내 카드' : '나'));
     if (editor) {
       const preview = shownTicks
         ? Array.from({ length: n }, (_, i) => (mob.hiddenPattern || mob.dataPattern || mob.classifyPattern || mob.forecastPattern) && i >= revealedTicks ? null : shownTicks?.[i] ?? null)
@@ -326,7 +339,15 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     refreshBars();
   };
 
-  editor?.onChange(() => { renderGrid(); refreshBars(); });
+  let showingTip = false;
+  editor?.onChange(() => {
+    renderGrid();
+    refreshBars();
+    const tip = conditionEditTip(editor.value, mob.dataPattern ? recordedWaves() : undefined);
+    if (tip) talk(tip, 'hint');
+    else if (showingTip) talk(battleIntro());
+    showingTip = !!tip;
+  });
 
   for (const { item, button } of snacks) {
     button.addEventListener('click', () => {
@@ -345,15 +366,19 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
   }
   hintBtn.addEventListener('click', () => {
     hints++;
-    const fallback = mob.dataPattern
-      ? wavesRecorded(mob, recordedWaves()) ? WAVE_TEXT.hintUse : WAVE_TEXT.hintCollect
-      : '몹의 예고를 보고, 공격·강타에는 막기, 나머지에는 공격을 놓아 봐요.';
-    talk(`힌트: ${opts.hint ?? fallback}`, 'hint');
+    let hint = opts.hint ?? '공격과 강타가 오면 막아요.\n빈틈을 찾아 공격해요.';
+    if (mob.hiddenPattern) hint = BATTLE_TEXT.sensorHint;
+    if (mob.dataPattern) hint = wavesRecorded(mob, recordedWaves()) ? WAVE_TEXT.hintUse : WAVE_TEXT.hintCollect;
+    if (mob.classifyPattern) hint = BATTLE_TEXT.modelHint;
+    if (mob.forecastPattern) hint = battle.round ? BATTLE_TEXT.forecastNext : BATTLE_TEXT.forecastHint;
+    talk(`힌트: ${hint}`, 'hint');
   });
 
   renderPalette();
   newRound();
-  talk(opts.practice && opts.intro ? opts.intro : mob.balanceRule ? battle.balanceLocked ? '자료가 치우쳐 보호막이 단단해요.\n먼저 자료 고치기 미션을 해요.' : `자료를 고쳐 보호막이 약해졌어요.\n체력 ${mob.hp} · 공격 ${mob.atk} · 방어 ${mob.def}` : opts.intro ?? (mob.classifyPattern ? '장난꾸러기만 정화해요.\n내 모델로 친구를 구별해요.' : mob.dataPattern ? wavesRecorded(mob, recordedWaves()) ? WAVE_TEXT.introReady : WAVE_TEXT.intro : `${mob.name}의 예고를 보고 카드를 놓아요.\n준비되면 ▶ 실행!`));
+  if (opts.practice && opts.intro) talk(opts.intro);
+  else if (mob.balanceRule) talk(battle.balanceLocked ? '자료가 치우쳐 보호막이 단단해요.\n먼저 자료 고치기 미션을 해요.' : `자료를 고쳐 보호막이 약해졌어요.\n체력 ${mob.hp} · 공격 ${mob.atk} · 방어 ${mob.def}`);
+  else talk(battleIntro());
 
   let chain = 0, bestGuard = 0, perfectRounds = 0;
   const outcome = await new Promise<BattleReport['outcome']>((resolve) => {
@@ -426,16 +451,17 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
         resolve(result.outcome);
         return;
       }
-      const fb = (mob.dataPattern ? waveFeedback(result.ticks, recordedWaves()) : null) ?? feedbackFor(result.ticks);
-      if (fb && mob.forecastPattern) fb.text = '예측은 틀릴 수 있어요.\n기록의 강타 위험을 보고 막아요.';
-      if (fb && result.ticks[fb.index]?.classification && !conditions.includes('modelPlayful')) fb.text = '학습 칩이 있어야 친구를 구별해요.\n연구원의 학습 미션을 먼저 해요.';
+      const success = defendedAndAdvanced(result.ticks);
+      const fb = success ? null : (mob.dataPattern ? waveFeedback(result.ticks, recordedWaves()) : null) ?? feedbackFor(mob, result.ticks);
       if (fb) {
         const glasses = s.helpers.debugGlasses;
         if (glasses && editor) editor.highlight(result.ticks[fb.index]?.path ?? null, 'err');
         renderGrid(glasses ? new Map([[fb.index, 'err']]) : new Map());
         talk(fb.text, 'bad');
         await sleep(1400);
-      } else if (mob.dataPattern) talk(wavesRecorded(mob, recordedWaves()) ? WAVE_TEXT.goodReady : WAVE_TEXT.goodCollect, 'good');
+      } else if (success) talk(BATTLE_TEXT.goodRule, 'good');
+      else if (mob.dataPattern) talk(wavesRecorded(mob, recordedWaves()) ? WAVE_TEXT.goodReady : WAVE_TEXT.goodCollect, 'good');
+      else if (mob.hiddenPattern || mob.classifyPattern || mob.forecastPattern) talk(battleIntro(), 'good');
       else talk('잘했어요! 다음 예고를 보고 또 카드를 놓아요.', 'good');
       busy = false;
       shownIntents = null;
@@ -479,6 +505,11 @@ export function battleStars(r: BattleReport): Stars {
 export async function battleMission(mission: Mission): Promise<MissionResult | null> {
   if (mission.kind !== 'battle' || !mission.data) return null;
   const d = mission.data;
+  const gate = battleGate(MOBS[d.mob], app.state.data);
+  if (gate) {
+    app.ui.toast(gate, icon('char-robi', 0), 3200);
+    return null;
+  }
   const r = await runBattle(d.mob, { intro: d.intro, hint: d.hint, prefill: d.prefill ?? MOBS[d.mob]?.prefill });
   if (r.outcome === 'flee') return null;
   if (r.outcome !== 'win') {

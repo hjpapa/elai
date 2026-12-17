@@ -43,6 +43,7 @@ export type Cond =
   | 'codeOne'
   | 'enemyAttack'
   | 'enemyGuard'
+  | 'enemyIdle'
   | 'enemyCharge'
   | 'enemySmash'
   | 'lowHp';

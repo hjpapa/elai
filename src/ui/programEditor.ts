@@ -12,6 +12,8 @@ export interface EditorConfig {
   /** 전투에서는 한 라운드 전체를 반복할 수 있어요. 기본값은 9예요. */
   maxRepeat?: number;
   allowIf?: Cond[];
+  /** 필요한 준비를 마칠 때까지 ‘만약’ 카드만 잠가요. */
+  ifLockReason?: () => string | null;
   maxBlocks?: number;
   /** 최소 블록 수 안내(별점 기준) */
   optimal?: number;
@@ -46,6 +48,7 @@ export class ProgramEditor {
   private cursor: Cursor = { list: '', index: 0 };
   private readonly programEl: HTMLElement;
   private readonly paletteEl: HTMLElement;
+  private ifButton?: HTMLButtonElement;
   private readonly footEl: HTMLElement;
   private listeners: (() => void)[] = [];
   private locked = false;
@@ -137,14 +140,13 @@ export class ProgramEditor {
     }
     if (this.cfg.allowIf?.length) {
       const cond = this.cfg.allowIf[0];
-      this.paletteEl.append(
-        h(
-          'button',
-          { class: 'pblock k-if', onclick: () => this.insert({ t: 'if', cond, yes: [], no: [] }) },
-          pxImg(icon('icon-card-if'), 28),
-          '만약',
-        ),
+      this.ifButton = h(
+        'button',
+        { class: 'pblock k-if', onclick: () => this.insert({ t: 'if', cond, yes: [], no: [] }) },
+        pxImg(icon('icon-card-if'), 28),
+        '만약',
       );
+      this.paletteEl.append(this.ifButton);
     }
   }
 
@@ -199,6 +201,11 @@ export class ProgramEditor {
     ]);
     for (const b of this.paletteEl.querySelectorAll<HTMLButtonElement>('button')) {
       b.disabled = !!this.cfg.maxBlocks && n >= this.cfg.maxBlocks;
+    }
+    if (this.ifButton && this.cfg.ifLockReason) {
+      const reason = this.cfg.ifLockReason();
+      this.ifButton.disabled ||= !!reason;
+      this.ifButton.title = reason ?? '';
     }
   }
 

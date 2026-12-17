@@ -17,7 +17,7 @@ import type { BattleSceneData } from './BattleScene';
 import { BONUS_STREAKS, DAILY_LOOT } from '../../data/rpg/loot';
 import { breakStreak, practiceFor, practiceOpen, rateBattle, rollPracticeLoot, todayKey } from '../rpg/practice';
 import { runBattle } from '../../missions/battle/runBattle';
-import { missingPart, partGateText } from '../../missions/battle/guidance';
+import { battleGate } from '../../missions/battle/guidance';
 import { refreshUnlocked } from '../../services/remote';
 import { flushSave, requestSave } from '../../services/save';
 import { icon } from '../../ui/icons';
@@ -1188,7 +1188,9 @@ export class WorldScene extends Phaser.Scene {
     const s = app.state;
     const o = v.obj;
     const ids = o.missions ?? [];
-    const next = ids.find((id) => !getMission(id)?.mission.optional && !s.missionDone(id));
+    // 예전 저장에서 칩은 남고 모델만 비었다면 여울에게 다시 학습할 수 있어요.
+    const next = ids.find((id) => !getMission(id)?.mission.optional &&
+      (!s.missionDone(id) || (id === 'ch5-p3-m1' && !s.data.classificationModel?.samples.length)));
     if (next) {
       if (canStart(s, next)) {
         const result = await app.missions.run(next);
@@ -1309,9 +1311,18 @@ export class WorldScene extends Phaser.Scene {
     if (v.obj.type !== 'mob') return;
     const s = app.state;
     const mob = MOBS[v.obj.mob];
-    if (s.hasFlag(objFlag.mob(this.def.id, v.obj.id))) {
+    const purified = s.hasFlag(objFlag.mob(this.def.id, v.obj.id));
+    if (purified) {
       await app.ui.dialogue([{ who: 'robi', text: `${mob.name}: "${mob.purified}"` }]);
       if (!practiceOpen(s.data, this.def.id, v.obj)) return;
+    }
+    const gate = battleGate(mob, s.data);
+    if (gate) {
+      this.graceUntil = this.time.now + 4000;
+      app.ui.toast(gate, icon('char-robi', 0), 3200);
+      return;
+    }
+    if (purified) {
       if (!await app.ui.confirm('연습 대결을 해 볼까요?', '겨뤄 볼게요', '다음에요')) return;
       const report = await runBattle(v.obj.mob, {
         practice: true, canFlee: true, floor: THEME[this.def.theme].floor,
@@ -1338,13 +1349,6 @@ export class WorldScene extends Phaser.Scene {
         ].filter(Boolean).join('\n'),
       };
       await showResult(result);
-      return;
-    }
-    // 물결·분류·예측 몹은 그 규칙을 읽는 로비 부품이 없으면 이길 방법이 없어요. 전투 대신 받을 곳을 알려 줘요.
-    const part = missingPart(mob, s.data.robiParts);
-    if (part) {
-      this.graceUntil = this.time.now + 4000;
-      app.ui.toast(partGateText(part), icon('char-robi', 0), 3200);
       return;
     }
     const report = await runBattle(v.obj.mob, {

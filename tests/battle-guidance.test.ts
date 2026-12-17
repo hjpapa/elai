@@ -9,7 +9,11 @@ import type { BattleCmd, Block, Cond } from '../src/data/schema';
 import { Battle } from '../src/game/battle/sim';
 import { freshSave } from '../src/game/rpg/state';
 import { derivedStats, programSlots } from '../src/game/rpg/stats';
-import { missedText, missingPart, partGateText, partGiver, WAVE_TEXT, waveFeedback, wavesRecorded } from '../src/missions/battle/guidance';
+import { buildDemoSave } from '../src/game/rpg/demo';
+import {
+  battleConditions, battleGate, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced,
+  missedText, missingPart, partGateText, partGiver, WAVE_TEXT, waveFeedback, wavesRecorded,
+} from '../src/missions/battle/guidance';
 
 const cards = (...cs: BattleCmd[]): Block[] => cs.map((c) => ({ t: 'cmd', cmd: c }));
 const repeat = (times: number, body: Block[]): Block[] => [{ t: 'repeat', times, body }];
@@ -41,7 +45,123 @@ function expectStudentText(text: string): void {
   expect(text).not.toMatch(/죽이|죽었|죽는|처치|피를 흘|피가 나/);
 }
 
+describe('장별 전투 조건', () => {
+  const parts = Object.keys(ROBI_PARTS);
+  it('0~2장에는 센서를 얻은 뒤에도 각 몹이 실제로 하는 행동만 나와요', () => {
+    for (const id of ['dummy', 'vineSlime', 'bugWorm', 'forestGuardian', 'echoBat', 'batKing']) {
+      expect(battleConditions(MOBS[id], ['wheel', 'memoryChip'])).toEqual([]);
+    }
+    for (const id of ['dummy', 'vineSlime', 'bugWorm']) {
+      expect(battleConditions(MOBS[id], parts)).toEqual(['enemySmash', 'enemyAttack', 'enemyIdle', 'enemyCharge']);
+    }
+    expect(battleConditions(MOBS.echoBat, parts)).toEqual(['enemySmash', 'enemyCharge']);
+    expect(battleConditions(MOBS.forestGuardian, parts)).toEqual(['enemySmash', 'enemyAttack', 'enemyGuard', 'enemyIdle', 'enemyCharge']);
+  });
+
+  it('3장 센서와 4장 데이터 렌즈로 각각 강타·막기·멍하니만 골라요', () => {
+    const options = ['enemySmash', 'enemyGuard', 'enemyIdle'];
+    for (const mob of [MOBS.mirageLizard, MOBS.lizardChief]) {
+      expect(battleConditions(mob, ['wheel', 'memoryChip'])).toEqual([]);
+      expect(battleConditions(mob, ['sensor'])).toEqual(options);
+      expect(battleConditions(mob, parts)).toEqual(options);
+    }
+    for (const mob of [MOBS.fogJelly, MOBS.ledgerOcto]) {
+      expect(battleConditions(mob, ['sensor'])).toEqual([]);
+      expect(battleConditions(mob, ['sensor', 'dataLens'])).toEqual(options);
+      expect(battleConditions(mob, Object.keys(ROBI_PARTS))).toEqual(options);
+    }
+  });
+
+  it('5·6장은 모델과 예측만, 앵무새와 그림자·골렘은 일반 행동만 선택할 수 있어요', () => {
+    for (const id of ['shapeSlime', 'shiftKing']) {
+      expect(battleConditions(MOBS[id], ['sensor', 'dataLens'])).toEqual([]);
+      expect(battleConditions(MOBS[id], parts)).toEqual(['modelPlayful']);
+    }
+    for (const id of ['cometFox', 'starFox']) {
+      expect(battleConditions(MOBS[id], ['sensor', 'learningChip'])).toEqual([]);
+      expect(battleConditions(MOBS[id], parts)).toEqual(['forecastRisk']);
+    }
+    for (const id of ['batKing', 'babbleParrot', 'fakeShadow', 'biasGolem']) {
+      expect(battleConditions(MOBS[id], parts)).toEqual(['enemySmash', 'enemyGuard', 'enemyIdle', 'enemyCharge']);
+    }
+  });
+
+  it('각 장에서 첫 조건으로 작성한 프로그램이 실제 전투에서 무피해로 정화해요', () => {
+    const save = buildDemoSave(8);
+    for (const id of ['mirageLizard', 'lizardChief', 'shapeSlime', 'shiftKing', 'cometFox', 'starFox', 'babbleParrot', 'fakeShadow', 'biasGolem']) {
+      const mob = MOBS[id];
+      save.level = mob.recommendedLevel;
+      const stats = derivedStats(save);
+      const b = new Battle({ mob, stats, hp: stats.maxHp, slots: programSlots(save), forecast: true,
+        classificationModel: save.classificationModel, balanceReady: true });
+      const [cond] = battleConditions(mob, save.robiParts);
+      if (mob.forecastPattern) b.runRound(repeat(12, cards('guard')));
+      const rule = repeat(b.ticksPerRound, [mob.classifyPattern
+        ? when(cond, cards('attack'), cards('wait')) : when(cond, cards('guard'), cards('attack'))]);
+      while (b.outcome === 'continue') {
+        const { ticks, outcome } = b.runRound(rule);
+        if (outcome === 'continue' && ticks.some(t => t.blocked) && ticks.some(t => t.guarded && !t.taken) && ticks.some(t => t.dealt)) {
+          expect(defendedAndAdvanced(ticks), id).toBe(true);
+        }
+      }
+      expect(b.outcome, id).toBe('win');
+      expect(b.playerHp, id).toBe(stats.maxHp);
+    }
+  });
+
+  it('학습 칩만 있고 모델이 비면 여울에게 안내해요', () => {
+    const save = buildDemoSave(6);
+    expect(battleGate(MOBS.shapeSlime, save)).toBeNull();
+    save.classificationModel = { samples: [], k: 3 };
+    expect(battleGate(MOBS.shapeSlime, save)).toBe(BATTLE_TEXT.modelMissing);
+    expect(battleGate(MOBS.shiftKing, save)).toBe(BATTLE_TEXT.modelMissing);
+    expect(battleGate(MOBS.cometFox, save)).not.toBe(BATTLE_TEXT.modelMissing);
+  });
+});
+
 describe('4장 물결 조건 안내', () => {
+  it('같은 라운드에서도 처음 보는 행동은 모르고, 살펴본 물결이 다시 오면 막아요', () => {
+    const b = jelly();
+    const r = b.runRound([...cards('scan'), ...repeat(11, [when('enemySmash', cards('guard'), cards('attack'))])]);
+    expect(r.ticks.filter(t => t.unknownWave !== undefined).map(t => t.unknownWave)).toEqual([3, 2]);
+    expect(r.ticks[1].taken).toBeGreaterThan(0);
+    expect(r.ticks[5].guarded).toBe(true);
+    expect(r.ticks.slice(2).every(t => !t.taken)).toBe(true);
+  });
+
+  it('한 높이만 기록하면 다른 높이의 행동은 알 수 없어요', () => {
+    const b = jelly();
+    b.observations.push({ value: 1, action: 'idle' });
+    const rule = repeat(12, [when('enemyIdle', cards('attack'), cards('guard'))]);
+    const ticks = b.runRound(rule).ticks;
+    for (const t of ticks) {
+      expect(t.card).toBe(values[t.tick] === 1 ? 'attack' : 'guard');
+      expect(t.unknownWave).toBe(values[t.tick] === 1 ? undefined : values[t.tick]);
+    }
+    expect(b.observations).toHaveLength(1);
+  });
+
+  it('관찰 뒤 첫 조건으로 강타를 막고 공격하면 일부 공격이 막혀도 무피해로 정화해요', () => {
+    const b = jelly();
+    const [first] = battleConditions(b.mob, ['sensor', 'dataLens']);
+    const rule = repeat(12, [when(first, cards('guard'), cards('attack'))]);
+    const scan = [...cards('scan'), ...repeat(11, cards('guard'))];
+    expect(conditionEditTip(scan, new Set())).toBeNull();
+    expect(conditionEditTip(rule, new Set())).toBe(WAVE_TEXT.unknown);
+    expect(defendedAndAdvanced(b.clone().runRound(rule).ticks)).toBe(false);
+    expect(defendedAndAdvanced(b.runRound(scan).ticks)).toBe(false);
+    const seen = new Set(b.observations.map(row => row.value));
+    expect(conditionEditTip(rule, seen)).toBeNull();
+    expect(conditionEditTip(repeat(12, [when(first, cards('guard'), [])]), seen)).toBe(BATTLE_TEXT.emptyBranch);
+    const { ticks } = b.runRound(rule);
+    expect(ticks.some(t => t.blocked)).toBe(true);
+    expect(ticks.filter(t => t.mobAction === 'smash').every(t => t.guarded)).toBe(true);
+    expect(defendedAndAdvanced(ticks)).toBe(true);
+    while (b.outcome === 'continue') b.runRound(rule);
+    expect(b.outcome).toBe('win');
+    expect(b.playerHp).toBe(b.stats.maxHp);
+  });
+
   it('기록 없이 물결 조건을 쓰면 그 차례에 이유를 남기고, 규칙은 그대로예요', () => {
     const b = jelly();
     const r = b.runRound(waveProgram);
@@ -89,15 +209,18 @@ describe('4장 물결 조건 안내', () => {
   });
 
   it('안내 글은 학생 글 규칙을 지켜요', () => {
-    for (const text of Object.values(WAVE_TEXT)) expectStudentText(text);
+    for (const text of [...Object.values(WAVE_TEXT), ...Object.values(BATTLE_TEXT)]) expectStudentText(text);
     for (const label of ['강타', '공격']) expectStudentText(missedText(label));
-    for (const id of ['dataLens', 'learningChip', 'predictModule']) expectStudentText(partGateText(ROBI_PARTS[id]));
+    for (const id of ['sensor', 'dataLens', 'learningChip', 'predictModule']) expectStudentText(partGateText(ROBI_PARTS[id]));
   });
 });
 
 describe('부품이 있어야 읽는 몹', () => {
   it('부품이 없으면 맵 전투를 열지 않고, 부품을 주는 사람을 알려 줘요', () => {
     const early = ['wheel', 'memoryChip', 'sensor'];
+    expect(missingPart(MOBS.mirageLizard, ['wheel', 'memoryChip'])?.id).toBe('sensor');
+    expect(missingPart(MOBS.mirageLizard, early)).toBeNull();
+    expect(partGiver('sensor')).toBe('길잡이 나루');
     expect(missingPart(MOBS.fogJelly, early)?.id).toBe('dataLens');
     expect(missingPart(MOBS.fogJelly, [...early, 'dataLens'])).toBeNull();
     expect(missingPart(MOBS.shapeSlime, [...early, 'dataLens'])?.id).toBe('learningChip');
@@ -106,7 +229,7 @@ describe('부품이 있어야 읽는 몹', () => {
     expect(missingPart(MOBS.cometFox, [...early, 'dataLens', 'learningChip', 'predictModule'])).toBeNull();
     // 예고를 보여 주는 보통 몹은 부품과 상관없이 겨뤄요.
     for (const mob of Object.values(MOBS)) {
-      if (!mob.dataPattern && !mob.classifyPattern && !mob.forecastPattern) expect(missingPart(mob, []), mob.id).toBeNull();
+      if (!mob.hiddenPattern && !mob.dataPattern && !mob.classifyPattern && !mob.forecastPattern) expect(missingPart(mob, []), mob.id).toBeNull();
     }
     expect(partGiver('dataLens')).toBe('항구지기 모아');
     expect(partGateText(ROBI_PARTS.dataLens)).toBe('데이터 렌즈가 있어야 정화할 수 있어요.\n항구지기 모아의 미션을 먼저 해요.');

@@ -1,29 +1,78 @@
 import { allMissions } from '../../data/chapters';
 import { NPCS } from '../../data/npcs';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
-import type { MobDef, RobiPartDef } from '../../data/schema';
+import type { Block, Cond, MobAction, MobDef, RobiPartDef, SaveData } from '../../data/schema';
 import type { TickEvent } from '../../game/battle/sim';
 import { josa } from '../../ui/dom';
 import { INTENT_LABEL } from '../../ui/labels';
+import { hasIf } from '../core/interpreter';
+
+/** 센서는 이 몹이 실제로 하는 행동만 물어요. 강타만 있는 몹에게는 같은 뜻의 공격을 빼요. */
+const sensorActions: [MobAction, Cond][] = [
+  ['smash', 'enemySmash'], ['attack', 'enemyAttack'], ['guard', 'enemyGuard'],
+  ['idle', 'enemyIdle'], ['charge', 'enemyCharge'],
+];
+
+export function battleConditions(mob: MobDef, owned: readonly string[]): Cond[] {
+  if (missingPart(mob, owned)) return [];
+  if (mob.dataPattern) return ['enemySmash', 'enemyGuard', 'enemyIdle'];
+  if (mob.classifyPattern) return ['modelPlayful'];
+  if (mob.forecastPattern) return ['forecastRisk'];
+  if (!owned.includes('sensor')) return [];
+  // 물음표는 홀수 인덱스에만 와요. 씨앗이나 다음 차례의 정답은 읽지 않아요.
+  const actions = new Set(mob.hiddenPattern?.choices.length
+    ? [...mob.pattern.filter((_, i) => mob.pattern.length % 2 === 1 || i % 2 === 0), ...mob.hiddenPattern.choices]
+    : mob.pattern);
+  return sensorActions.filter(([action]) => actions.has(action)).map(([, cond]) => cond);
+}
+
+export const BATTLE_TEXT = {
+  sensorIntro: '물음표 속 행동은 센서가 읽어요.\n‘만약’에서 몹의 행동을 골라요.',
+  sensorHint: '강타라면 막고 아니면 공격해요.\n‘만약’을 반복 안에 넣어요.',
+  modelIntro: '내 모델로 친구를 구별해요.\n장난꾸러기만 정화해요.',
+  modelHint: '모델이 장난꾸러기라면 공격해요.\n친구라면 쉬어요.',
+  modelMissing: '연구원 여울에게 가서\n‘로비 학습 칩’ 미션을 해요.',
+  forecastIntro: '막으면서 여우의 행동을 기록해요.\n기록이 쌓이면 강타를 예측해요.',
+  forecastHint: '먼저 막기를 12번 반복해요.\n그다음 강타 위험을 조건으로 써요.',
+  forecastNext: '강타 위험이 있다면 막아요.\n아니면 공격해요. 12번 반복해요.',
+  forecastMiss: '예측은 틀릴 수 있어요.\n기록의 강타 위험을 보고 막아요.',
+  goodRule: '공격을 모두 막았어요!\n내 공격도 통했어요.',
+  emptyBranch: '빈칸은 차례가 지나가지 않아요.\n기다리려면 쉬기를 넣어요.',
+} as const;
 
 /**
  * 물결 몹(4장 해파리·장부 문어) 전투 안내.
- * '관찰한 물결' 조건은 살펴보기 카드로 기록한 물결만 읽어요(학습 규칙이라 그대로 두고, 화면에서 알려 줘요).
+ * 각 몹을 살펴보기로 관찰한 뒤에만 행동 조건을 쓸 수 있어요.
  */
 export const WAVE_TEXT = {
-  intro: '물결 높이를 살펴보고 기록해요.\n기록한 물결만 \'만약\'이 알아봐요.',
-  introReady: '기록한 물결은 \'만약\'이 알아봐요.\n물결 조건으로 막고 공격해요.',
-  hintCollect: '먼저 살펴보고 남은 칸은 막아요.\n다음에는 물결 높이 조건을 써요.',
-  hintUse: '기록표에서 강타가 온 물결을 찾아요.\n그 물결이면 막고, 아니면 공격해요.',
+  intro: '먼저 살펴보기를 실행해요.\n그다음 ‘만약’을 쓸 수 있어요.',
+  introReady: '‘만약’에서 몹의 행동을 골라요.\n강타, 막기, 멍하니가 있어요.',
+  hintCollect: '맨 앞에 살펴보기를 놓아요.\n그 뒤에 막기를 11번 반복해요.',
+  hintUse: '몹이 강타한다면 막아요.\n아니면 공격해요. 12번 반복해요.',
   unknown: '기록이 없는 물결은 \'만약\'이 몰라요.\n먼저 살펴보기 카드로 기록해요.',
   firstSeen: '처음 본 물결은 \'만약\'이 몰랐어요.\n이제 기록했으니 다음엔 알아봐요.',
   goodCollect: '잘했어요! 살펴보기로\n남은 물결도 기록해요.',
-  goodReady: '기록이 다 모였어요!\n물결 조건으로 막고 공격해요.',
+  goodReady: '세 가지 행동을 다 살펴봤어요!\n반복 안에 ‘만약’을 넣어 봐요.',
 } as const;
+
+/** 빈 갈래를 반복하면 같은 차례만 계속 검사해요. 실행을 막지 않고 편집할 때 알려 줘요. */
+export function conditionEditTip(program: Block[], recorded?: ReadonlySet<number>): string | null {
+  if (!hasIf(program)) return null;
+  if (recorded && !recorded.size) return WAVE_TEXT.unknown;
+  const hasGap = (blocks: Block[]): boolean => blocks.some(b =>
+    b.t === 'repeat' ? hasGap(b.body) : b.t === 'if' && (!b.yes.length || !b.no.length || hasGap(b.yes) || hasGap(b.no)));
+  return hasGap(program) ? BATTLE_TEXT.emptyBranch : null;
+}
 
 /** 몹의 물결이 모두 기록됐는지 */
 export function wavesRecorded(mob: MobDef, recorded: ReadonlySet<number>): boolean {
   return !!mob.dataPattern && mob.dataPattern.values.every(value => recorded.has(value));
+}
+
+/** 일부 공격이 막혀도 상대의 공격을 다 막고 정화를 진행했다면 잘한 풀이예요. */
+export function defendedAndAdvanced(ticks: readonly TickEvent[]): boolean {
+  return ticks.some(t => t.guarded) && ticks.some(t => t.dealt > 0)
+    && ticks.every(t => !t.taken && !t.wanted && t.unknownWave === undefined);
 }
 
 /** 물결 몹 라운드 안내: 기록이 없어 '만약'이 몰랐던 차례를 먼저, 그다음 막지 못한 차례를 알려 줘요. */
@@ -51,9 +100,18 @@ export function missingPart(mob: MobDef, owned: readonly string[]): RobiPartDef 
     if (owned.some(id => { const part = ROBI_PARTS[id]; return !!part && gives(part); })) return null;
     return Object.values(ROBI_PARTS).find(gives) ?? null;
   };
+  if (mob.hiddenPattern) return need(part => !!part.unlocks.conds?.includes('enemySmash'));
   if (mob.dataPattern) return need(part => !!part.unlocks.cards?.includes('scan'));
   if (mob.classifyPattern) return need(part => !!part.unlocks.conds?.includes('modelPlayful'));
   if (mob.forecastPattern) return need(part => !!part.unlocks.forecast);
+  return null;
+}
+
+/** 장을 건너뛰면 학습 칩은 있어도 직접 학습한 모델은 없을 수 있어요. */
+export function battleGate(mob: MobDef, data: Pick<SaveData, 'robiParts' | 'classificationModel'>): string | null {
+  const part = missingPart(mob, data.robiParts);
+  if (part) return partGateText(part);
+  if (mob.classifyPattern && !data.classificationModel?.samples.length) return BATTLE_TEXT.modelMissing;
   return null;
 }
 
