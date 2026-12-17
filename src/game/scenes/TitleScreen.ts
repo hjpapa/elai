@@ -81,6 +81,28 @@ export class TitleScreen {
       this.status.textContent = b ? '학급 정보를 확인하고 있어요.' : '';
       for (const el of this.box.querySelectorAll('button, input')) (el as HTMLButtonElement).disabled = b;
     };
+    const startClass = async (link: ClassLink, joinedWithCode = false) => {
+      let save: SaveData;
+      try {
+        const { fetchRemoteSave, ensureFirstSave, refreshUnlocked } = await remote;
+        // 코드 입장 때는 이미 열린 장을 받았어요. 장 목록만 실패하면 기존 목록을 써요.
+        const [loaded] = await Promise.allSettled([
+          fetchRemoteSave(link.studentId),
+          joinedWithCode ? undefined : refreshUnlocked(link),
+        ]);
+        if (loaded.status === 'rejected') throw loaded.reason;
+        setSaveProfile(link.studentId);
+        save = newer(loadLocal(), loaded.value) ?? (await import('../rpg/state')).freshSave(link.nickname);
+        save.nickname = link.nickname;
+        if (loaded.value === null) await ensureFirstSave(link.studentId, save);
+      } catch {
+        // 게임을 시작하면 바로 자동 저장되므로, 조회 실패 시 기기 기록만으로 시작하지 않아요.
+        error.textContent = '기록을 불러오지 못했어요.\n다시 시도해 주세요.';
+        setBusy(false);
+        return;
+      }
+      await this.begin(save, link, joinedWithCode);
+    };
     const enter = async () => {
       if (go.disabled) return;
       error.textContent = '';
@@ -90,7 +112,7 @@ export class TitleScreen {
       setBusy(true);
       try {
         const l = await (await remote).joinClass(code.value, nick.value, pin.value);
-        await this.startClass(l, true);
+        await startClass(l, true);
       } catch (e) {
         error.textContent = await import('../../services/supabase').then(m => m.friendlyError(e), () => '인터넷 연결을 확인하고 다시 열어 주세요.');
         setBusy(false);
@@ -105,9 +127,10 @@ export class TitleScreen {
       const resume = h('button', { class: 'btn primary' }, `이어하기 · ${link.nickname} (${link.className})`);
       resume.disabled = code.disabled;
       resume.addEventListener('click', async () => {
+        error.textContent = '';
         setBusy(true);
         try {
-          if (await checkLink(link)) return void (await this.startClass(link));
+          if (await checkLink(link)) return startClass(link);
           error.textContent = '다시 입장해 주세요. (다른 기기에서 들어갔거나 로그인이 끝났어요)';
           code.value = '';
           nick.value = link.nickname;
@@ -154,20 +177,6 @@ export class TitleScreen {
       h('div', { class: 'note' }, '실제 이름 대신 별명을 써요. 기록은 이 기기에만 저장돼요.'),
       error,
     ]);
-  }
-
-  /** 학급 학생: 이 기기 기록과 서버 기록 중 최근 것으로 시작해요(선생님이 연 장도 다시 받아요). */
-  private async startClass(link: ClassLink, joinedWithCode = false): Promise<void> {
-    setSaveProfile(link.studentId);
-    // 코드 입장 응답에는 방금 읽은 열린 장이 들어 있어요. 이어하기만 다시 확인해요.
-    const { fetchRemoteSave, refreshUnlocked } = await import('../../services/remote');
-    const [remote] = await Promise.all([
-      fetchRemoteSave(link.studentId).catch(() => null),
-      joinedWithCode ? undefined : refreshUnlocked(link).catch(() => false),
-    ]);
-    const save = newer(loadLocal(), remote) ?? (await import('../rpg/state')).freshSave(link.nickname);
-    save.nickname = link.nickname;
-    await this.begin(save, link, joinedWithCode);
   }
 
   private async begin(save: SaveData | (() => Promise<SaveData>), link: ClassLink | null, hasFreshUnlocks = false): Promise<void> {

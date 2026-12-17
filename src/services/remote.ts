@@ -88,13 +88,42 @@ export async function checkLink(link: ClassLink): Promise<boolean> {
   return !error && !!data;
 }
 
+/** 시작과 자동 저장에 쓰는 필수 항목을 확인해요. 옛 저장에 없는 선택 항목은 허용해요. */
+function readableSave(value: unknown): value is SaveData {
+  if (!value || typeof value !== 'object') return false;
+  const s = value as Partial<SaveData>;
+  const record = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+  return s.version === 1 && typeof s.nickname === 'string'
+    && typeof s.updatedAt === 'string' && Number.isFinite(Date.parse(s.updatedAt))
+    && [s.level, s.xp, s.hp, s.coins, s.location?.x, s.location?.y].every(Number.isFinite)
+    && typeof s.location?.map === 'string' && typeof s.settings?.sound === 'boolean'
+    && [s.missions, s.equipment, s.flags, s.visited].every(record)
+    && [s.inventory, s.robiParts, s.badges, s.titles, s.dex?.mobs, s.dex?.items].every(Array.isArray);
+}
+
+/** 정상적으로 조회해 저장이 0건일 때만 null이에요. 읽지 못하면 입장을 멈춰요. */
 export async function fetchRemoteSave(studentId: string): Promise<SaveData | null> {
   const sb = getSupabase('student');
-  if (!sb) return null;
-  const { data, error } = await sb.from('elai_saves').select('data').eq('student_id', studentId).maybeSingle();
-  if (error || !data) return null;
-  const save = data.data as SaveData;
-  return save?.version === 1 ? save : null;
+  if (!sb) throw new Error('학급 저장이 설정되지 않았어요.');
+  // maybeSingle()은 본문이 비어 있는 응답과 정상적인 빈 목록을 모두 null로 돌려줘요.
+  const { data, error, count } = await sb.from('elai_saves').select('version,data', { count: 'exact' }).eq('student_id', studentId);
+  if (error) throw error;
+  if (Array.isArray(data) && data.length === 0 && count === 0) return null;
+  if (!Array.isArray(data) || data.length !== 1 || data[0]?.version !== 1 || !readableSave(data[0].data)) {
+    throw new Error('저장 기록을 읽을 수 없어요.');
+  }
+  return data[0].data;
+}
+
+/** 조회 직후 다른 기기가 저장했거나 기존 행이 보이지 않았어도 첫 저장으로 덮지 않아요. */
+export async function ensureFirstSave(studentId: string, save: SaveData): Promise<void> {
+  const sb = getSupabase('student');
+  if (!sb || !readableSave(save)) throw new Error('첫 저장을 준비하지 못했어요.');
+  const { data, error } = await sb.from('elai_saves')
+    .insert({ student_id: studentId, data: save, version: save.version })
+    .select('student_id').single();
+  if (error) throw error;
+  if (data?.student_id !== studentId) throw new Error('첫 저장을 확인하지 못했어요.');
 }
 
 /** 서버 진도 표(elai_progress) 한 줄 */
