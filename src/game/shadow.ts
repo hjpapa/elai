@@ -48,6 +48,9 @@ const PROP_SHADOW: Record<string, number> = {
   // 마을 공방(C13). 기계·작업대·상자·방석은 바닥이 넓어서, 인형은 방석에 앉아서 그림자를 두지 않아요.
   'prop-plant': 10,
   'prop-floorlamp': 8,
+  // 공방 장식·도전 게시판(C33). 꽃 아치는 기둥 두 개, 무지개 연못은 바닥이라 그림자를 두지 않아요.
+  'prop-robi-statue': 18,
+  'prop-challenge-board': 20,
 };
 
 /** 그림자 크기(논리 픽셀). 그림자가 필요 없는 그림이면 null이에요. */

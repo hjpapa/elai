@@ -47,6 +47,9 @@ const LIGHTS: Record<string, Light> = {
   // C24 마을 미로 공작소: 열린 문 불빛(공방과 같아요), 설계대 화면(청록).
   'prop-maze-house': { at: 0.28, r: 12, frames: [1] },
   'prop-maze-bench': { at: 0.54, r: 10, glow: 'cool' },
+  // 공방 장식(C33 진행 기록 표): 무지개 연못의 물빛, 로비 동상 꼭대기 등불
+  'prop-rainbow-pond': { at: 0.2, r: 10, glow: 'cool' },
+  'prop-robi-statue': { at: 0.89, r: 5 },
 };
 
 const GLOW: Record<Glow, readonly number[]> = {

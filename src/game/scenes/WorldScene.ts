@@ -17,6 +17,7 @@ import type { BattleSceneData } from './BattleScene';
 import { BONUS_STREAKS, DAILY_LOOT } from '../../data/rpg/loot';
 import { breakStreak, practiceFor, practiceOpen, rateBattle, rollPracticeLoot, todayKey } from '../rpg/practice';
 import { runBattle } from '../../missions/battle/runBattle';
+import { missingPart, partGateText } from '../../missions/battle/guidance';
 import { refreshUnlocked } from '../../services/remote';
 import { flushSave, requestSave } from '../../services/save';
 import { icon } from '../../ui/icons';
@@ -1337,6 +1338,13 @@ export class WorldScene extends Phaser.Scene {
         ].filter(Boolean).join('\n'),
       };
       await showResult(result);
+      return;
+    }
+    // 물결·분류·예측 몹은 그 규칙을 읽는 로비 부품이 없으면 이길 방법이 없어요. 전투 대신 받을 곳을 알려 줘요.
+    const part = missingPart(mob, s.data.robiParts);
+    if (part) {
+      this.graceUntil = this.time.now + 4000;
+      app.ui.toast(partGateText(part), icon('char-robi', 0), 3200);
       return;
     }
     const report = await runBattle(v.obj.mob, {

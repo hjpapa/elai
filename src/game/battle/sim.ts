@@ -53,6 +53,8 @@ export interface TickEvent {
   forecast?: Forecast;
   /** 이 차례에 실제로 수집한 기록 */
   observation?: Observation;
+  /** 기록이 없어서 물결 조건이 거짓이 된 물결 값(기록이 있었다면 참이었을 때만 적어요) */
+  unknownWave?: number;
   classification?: { features: number[]; prediction: string | null; actual: string };
   /** 라운드 안의 차례(0부터) */
   tick: number;
@@ -114,6 +116,8 @@ export class Battle {
   outcome: BattleOutcome = 'continue';
   private patternIndex = 0;
   private energyBonus = 0;
+  /** 이번 차례에 기록이 없어 읽지 못한 물결(다음 doTick의 unknownWave로 옮겨요) */
+  private missedWave: number | null = null;
 
   constructor(setup: BattleSetup) {
     this.balanceReady = setup.balanceReady ?? false;
@@ -269,6 +273,7 @@ export class Battle {
     let scanning = false;
     let energy = this.energy;
     this.energyBonus = 0;
+    this.missedWave = null;
 
     const doTick = (wanted: BattleCmd, path: string | null): void => {
       let card = wanted;
@@ -300,6 +305,11 @@ export class Battle {
         mobHp: 0,
         energy,
       };
+      // 조건이 이 차례의 물결을 물었는데 기록이 없었으면 알려 줘요(규칙은 그대로, 안내만 해요).
+      if (this.missedWave !== null) {
+        ev.unknownWave = this.missedWave;
+        this.missedWave = null;
+      }
       // 1) 플레이어 행동
       if (card === 'attack') {
         if (this.balanceLocked || mobAction === 'guard' || sample?.label === 'friend') ev.blocked = true;
@@ -373,7 +383,11 @@ export class Battle {
     if (this.mob.classifyPattern && (cond === 'waveHigh' || cond === 'waveMiddle')) return false;
     if (cond === 'waveHigh' || cond === 'waveMiddle') {
       const value = this.values(1)[0];
-      return value !== null && this.observations.some(row => row.value === value) && value === (cond === 'waveHigh' ? 3 : 2);
+      if (value === null || value !== (cond === 'waveHigh' ? 3 : 2)) return false;
+      // 관찰로 기록한 물결만 읽어요. 기록이 없어 거짓이 된 차례는 화면이 이유를 알려 줘요.
+      if (this.observations.some(row => row.value === value)) return true;
+      this.missedWave = value;
+      return false;
     }
     const now = this.intents(1)[0];
     switch (cond) {
