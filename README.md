@@ -46,13 +46,13 @@ tests/         Vitest 테스트
 ## 학급 저장(Supabase)
 학생은 이메일 없이 **학급 코드 + 별명 + 비밀 숫자 4자리**로 들어와요(익명 로그인). 비밀 숫자는 bcrypt로 암호화해 저장하고, 5번 틀리면 10분 동안 잠겨요. 선생님은 이메일로 로그인해서 자기 학급 학생의 진도만 볼 수 있어요.
 
-1. Supabase 대시보드에서 **Authentication → Sign In / Providers → Anonymous sign-ins**를 켜요.
-2. SQL 에디터에서 [supabase/migrations/001_elai_init.sql](supabase/migrations/001_elai_init.sql)을 실행해요. `elai_` 접두사가 붙은 테이블·함수만 만들고, 같은 프로젝트의 다른 객체는 건드리지 않아요. `pgcrypto`는 `extensions` 스키마에 이미 있어야 해요.
-3. **Authentication → URL Configuration**에 배포 주소를 넣어요. Site URL과 Redirect URL에 `/teacher.html`을 포함해요(교사 가입 확인 메일용).
+1. 공유 운영 프로젝트 `dawithstory`에서 **Authentication → Sign In / Providers → Anonymous sign-ins**가 켜져 있는지 확인해요.
+2. [초기 SQL](supabase/migrations/001_elai_init.sql)은 새 개발 DB를 준비할 때만 실행해요. 운영 DB에는 이미 적용돼 있어요. `elai_` 접두사가 붙은 테이블·함수만 만들고, 같은 프로젝트의 다른 객체는 건드리지 않아요. `pgcrypto`는 `extensions` 스키마에 이미 있어야 해요.
+3. **Authentication → URL Configuration**에서 기존 Site URL과 다윗스토리의 콜백 주소는 유지해요. 교사 가입 확인용 Redirect URLs에 `https://elai-indol.vercel.app/teacher.html`과 `https://elai-indol.vercel.app/teacher`가 있는지 확인해요.
 4. 환경변수를 넣어요. 로컬은 `.env.local`(`.env.example` 참고), Vercel은 Production·Preview·Development 모두에 넣어요.
    ```
-   VITE_SUPABASE_URL=https://<프로젝트>.supabase.co
-   VITE_SUPABASE_ANON_KEY=<anon(공개) 키>
+   VITE_SUPABASE_URL=https://ftvrortfrobyfekmiwve.supabase.co
+   VITE_SUPABASE_ANON_KEY=<dawithstory의 공개 키>
    ```
 
 | 테이블 | 내용 |
