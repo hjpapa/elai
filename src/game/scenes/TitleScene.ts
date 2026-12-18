@@ -24,14 +24,19 @@ export class TitleScene extends Phaser.Scene {
   create(): void {
     playMusic('title');
     this.drawIsland();
+    // 화면을 돌리거나 창 크기를 바꿔도 섬이 로그인 상자 뒤에 있게 카메라를 다시 맞춰요.
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this));
     this.ready(this);
   }
 
+  private fitCamera(): void {
+    this.cameras.main.setZoom(crispZoom(this.scale.width, this.scale.height, canvasRatio(), TITLE_ZOOM)).centerOn(0, 40);
+  }
+
   private drawIsland(): void {
-    const cam = this.cameras.main;
-    cam.setBackgroundColor('#1b1f2a');
-    cam.setZoom(crispZoom(this.scale.width, this.scale.height, canvasRatio(), TITLE_ZOOM));
-    cam.centerOn(0, 40);
+    this.cameras.main.setBackgroundColor('#1b1f2a');
+    this.fitCamera();
     const R = 3;
     const cells: Cell[][] = [];
     for (let y = -R; y <= R; y++) {
