@@ -39,6 +39,14 @@ export function forecastFromHistory(history: readonly MobAction[]): Forecast {
   return { previous, counts, samples, smashRate, risk: samples === 0 || smashRate > 0 };
 }
 
+/**
+ * 화면에 보여 줄 단서(물결 높이, 슬라임 특징, 내 모델의 판단): 실행한 차례와 바로 다음 한 차례만 남기고 가려요.
+ * 한 판이 다 보이면 카드를 손으로 하나씩 맞춰 놓아서 규칙·모델을 건너뛸 수 있어요(전투 블록 수에는 제한이 없어요).
+ */
+export function nextClueOnly<T>(clues: readonly (T | null)[], done: number): (T | null)[] {
+  return clues.map((clue, i) => i <= done ? clue : null);
+}
+
 function seededHash(seed: number, index: number): number {
   let hash = (seed ^ Math.imul(index + 1, 0x9e3779b9)) >>> 0;
   hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);

@@ -264,7 +264,7 @@ export const ch2: Chapter = {
       kind: 'boss',
       title: '동굴 탈출',
       summary: '같은 행동을 되풀이하는 메아리 박쥐 대장을 고쳐요.',
-      activity: '전투 칸이 모자라서 반복 카드를 써야 이기는 전투(roundTicks > 슬롯 수), 개념 퀴즈, 로비에게 설명하기.',
+      activity: '한 판 12차례를 반복 카드로 짧게 채우는 전투(반복 안 카드는 에너지를 한 번만 써서 더 빨리 이겨요), 개념 퀴즈, 로비에게 설명하기.',
       missions: [
   {
     "id": "ch2-boss-m1",

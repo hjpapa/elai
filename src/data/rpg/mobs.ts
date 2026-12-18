@@ -1,5 +1,12 @@
 import type { MobDef } from '../schema';
 
+/**
+ * 4장 물결 순서(1 멍하니, 2 막기, 3 강타). 한 판은 12차례예요.
+ * 13개씩 돌면 다음 판이 앞 판을 한 칸 민 모양이 돼서, 보이는 물결의 카드를 매 판 맨 앞에 끼워 넣기만 해도 ‘만약’ 없이 이겨요.
+ * 그래서 29개로 두어 이어지는 두 판의 물결이 겹치지 않아요. 첫 판은 13개일 때와 같고, 규칙으로 이기는 판 수도 거의 같아요.
+ */
+const FOG_WAVES = [1, 3, 2, 1, 2, 3, 1, 3, 3, 2, 1, 3, 2, 1, 3, 2, 2, 3, 1, 3, 1, 1, 3, 2, 2, 3, 2, 1, 3];
+
 const list: MobDef[] = [
   {
     id: 'dummy',
@@ -198,7 +205,7 @@ const list: MobDef[] = [
     "idle"
   ],
   "dataPattern": {
-    "values": [1, 3, 2, 1, 2, 3, 1, 3, 3, 2, 1, 3, 2],
+    "values": FOG_WAVES,
     "actions": [
       "idle",
       "guard",
@@ -227,7 +234,7 @@ const list: MobDef[] = [
     "idle"
   ],
   "dataPattern": {
-    "values": [1, 3, 2, 1, 2, 3, 1, 3, 3, 2, 1, 3, 2],
+    "values": FOG_WAVES,
     "actions": [
       "idle",
       "guard",

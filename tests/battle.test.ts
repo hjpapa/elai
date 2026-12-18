@@ -3,10 +3,11 @@ import { ITEMS } from '../src/data/rpg/items';
 import { getMission } from '../src/data/chapters';
 import { MOBS } from '../src/data/rpg/mobs';
 import type { BattleCmd, Block, ClassificationModel, MobAction, SaveData } from '../src/data/schema';
-import { Battle, forecastFromHistory, programCost, type BattleOutcome } from '../src/game/battle/sim';
+import { Battle, forecastFromHistory, nextClueOnly, programCost, type BattleOutcome } from '../src/game/battle/sim';
 import { freshSave } from '../src/game/rpg/state';
 import { derivedStats, programSlots } from '../src/game/rpg/stats';
 import { xpForLevel } from '../src/data/rpg/levels';
+import { countBlocks } from '../src/missions/core/interpreter';
 
 /** 1장에서 얻는 장비를 갖춘 레벨 n 플레이어 */
 function player(level: number, gear: string[] = ['cap', 'stick', 'vest', 'boots']): SaveData {
@@ -525,5 +526,162 @@ describe('8장 치우친 자료와 골렘의 보호막', () => {
     expect(lockedCopy.balanceReady).toBe(false);expect(lockedCopy.balanceLocked).toBe(true);
     const normal = new Battle({ stats: good.stats, hp: good.stats.maxHp, slots: 8, mob: MOBS.dummy, balanceReady: true });
     expect(normal.mob).toEqual(MOBS.dummy);expect(normal.balanceLocked).toBe(false);
+  });
+});
+
+describe('블록 수 제한 없는 전투 프로그램(2026-12-18)', () => {
+  const ifSmash: Block = { t: 'if', cond: 'enemySmash', yes: cards('guard'), no: cards('attack') };
+  const ifThree: Block = { t: 'if', cond: 'enemySmash', yes: cards('guard'), no: [{ t: 'if', cond: 'enemyGuard', yes: cards('wait'), no: cards('attack') }] };
+  const finish = (b: Battle, program: Block[], first?: Block[]) => {
+    if (first) b.runRound(first);
+    while (b.outcome === 'continue') b.runRound(program);
+    return b;
+  };
+  const batSave = (level: number) => {
+    const save = player(level, ['leafhat', 'brush', 'cloak', 'boots']);
+    save.robiParts = ['wheel', 'memoryChip'];
+    return save;
+  };
+
+  it('박쥐 대장: 칸 수보다 블록이 많은 반복도 무피해로 이기고, 한 판이 끝난 뒤의 블록은 실행하지 않아요', () => {
+    for (const level of [6, 7, 8]) {
+      const save = batSave(level), stats = derivedStats(save);
+      const mk = () => new Battle({ stats, hp: stats.maxHp, slots: programSlots(save), mob: MOBS.batKing });
+      const long = repeat(2, cards('wait', 'attack', 'guard', 'attack', 'wait', 'attack', 'guard', 'attack'));
+      expect(countBlocks(long)).toBeGreaterThan(programSlots(save));
+      const good = finish(mk(), long);
+      expect(good.outcome, 'Lv' + level).toBe('win');
+      expect(good.playerHp, 'Lv' + level).toBe(stats.maxHp);
+      // 반복 뒤에 붙인 막기 세 장은 열두 차례가 다 지난 뒤라 실행하지 않아요.
+      const round = mk().runRound([...repeat(3, cards('wait', 'attack', 'guard', 'attack')), ...cards('guard', 'guard', 'guard')]);
+      expect(round.ticks).toHaveLength(12);
+      expect(round.ticks.every(t => t.path?.startsWith('0.'))).toBe(true);
+    }
+  });
+
+  it('박쥐 대장: 예고대로 카드 열두 장을 한 칸씩 놓으면 권장 레벨(6~7)에서는 에너지가 모자라 져요', () => {
+    for (const level of [6, 7]) {
+      expect(fight(batSave(level), 'batKing', intents => ideal(intents)).outcome, 'Lv' + level).toBe('lose');
+    }
+  });
+
+  it('3장: 블록이 칸 수보다 많은 조건 프로그램도 씨앗 1~20에서 무피해로 이겨요', () => {
+    const programs = [repeat(4, [ifSmash, ifSmash, ifSmash]), repeat(3, [ifThree, ifThree, ifThree, ifThree])];
+    for (const level of [8, 9, 10]) for (const mobId of ['mirageLizard', 'lizardChief']) for (let seed = 1; seed <= 20; seed++) {
+      const save = player(level, ['rangerhat', 'brush', 'cloak', 'windboots']);
+      save.robiParts = ['wheel', 'memoryChip', 'sensor'];
+      const stats = derivedStats(save);
+      const mob = { ...MOBS[mobId], hiddenPattern: { choices: ['idle', 'smash'] as MobAction[], seed } };
+      for (const program of programs) {
+        expect(countBlocks(program)).toBeGreaterThan(programSlots(save));
+        const b = finish(new Battle({ stats, hp: stats.maxHp, slots: programSlots(save), mob }), program);
+        const message = `${mobId} Lv${level} seed${seed} 블록 ${countBlocks(program)}개`;
+        expect(b.outcome, message).toBe('win');
+        expect(b.playerHp, message).toBe(stats.maxHp);
+      }
+    }
+  });
+
+  it('4장: 살펴본 뒤 차례마다 따로 놓은 ‘만약’ 열두 개(블록 60개)도 무피해로 이겨요', () => {
+    const program: Block[] = Array.from({ length: 12 }, (): Block => ifThree);
+    expect(countBlocks(program)).toBe(60);
+    for (const level of [10, 11, 12]) for (const id of ['fogJelly', 'ledgerOcto']) {
+      const save = player(level, ['rangerhat', 'brush', 'cloak', 'windboots']);
+      save.robiParts = ['wheel', 'memoryChip', 'sensor', 'dataLens'];
+      const stats = derivedStats(save);
+      const b = finish(new Battle({ stats, hp: stats.maxHp, slots: programSlots(save), mob: MOBS[id] }), program, observeProgram);
+      expect(b.outcome, id + ' Lv' + level).toBe('win');
+      expect(b.playerHp, id + ' Lv' + level).toBe(stats.maxHp);
+    }
+  });
+});
+
+describe('4·5장은 다음 한 차례만 미리 보여서 규칙·모델이 필요해요(2026-12-18)', () => {
+  const training = getMission('ch5-p3-m1')?.mission;
+  if (training?.kind !== 'train' || !training.data) throw new Error('5장 학습 미션이 없어요');
+  const model: ClassificationModel = { samples: training.data.examples.map(e => ({ features: [...e.features], label: e.label })), k: training.data.k };
+  /** 물결·슬라임 순서는 게임에 쓰는 그대로예요. 연습 대결로 다시 만날 때를 생각해서 Lv18 좋은 장비 ★3까지 봐요. */
+  const setup = (id: string, level: number) => {
+    const gear = level < 18 ? ['rangerhat', 'brush', 'cloak', 'windboots'] : ['starCap', 'scribeBrush', 'dataVest', 'researchBoots'];
+    const save = player(level, gear);
+    save.robiParts = ['wheel', 'memoryChip', 'sensor', 'dataLens', 'learningChip'];
+    if (level >= 18) save.upgrades = Object.fromEntries(gear.map(item => [item, 3 as const]));
+    const stats = derivedStats(save);
+    return new Battle({ stats, hp: stats.maxHp, slots: programSlots(save), mob: MOBS[id], classificationModel: model });
+  };
+
+  it('실행 전에는 물결·슬라임 단서가 한 차례만 보이고, 실행한 만큼 하나씩 열려요', () => {
+    const jelly = setup('fogJelly', 10), slime = setup('shapeSlime', 11);
+    for (const clues of [jelly.values(), slime.features(), slime.predictions()] as unknown[][]) {
+      expect(clues).toHaveLength(12);
+      expect(clues).not.toContain(null);
+      for (let done = 0; done <= 12; done++) {
+        const shown = nextClueOnly(clues, done), open = Math.min(12, done + 1);
+        expect(shown.slice(0, open)).toEqual(clues.slice(0, open));
+        expect(shown.slice(open)).toEqual(Array(12 - open).fill(null));
+      }
+    }
+  });
+
+  /**
+   * ‘만약’ 없이 손으로 놓는 학생이에요. 다음 차례에 맞는 카드(next)와, 지난 판을 실행하며 본 차례에 맞았을 카드(last)는 다 알아요.
+   * rest는 단서를 모르는 차례에 놓는 안전한 카드예요.
+   */
+  const byHand = (rest: BattleCmd): Record<string, () => (next: BattleCmd, last: BattleCmd[]) => Block[]> => ({
+    '나머지는 안전하게': () => next => [...cards(next), ...repeat(11, cards(rest))],
+    '나머지는 공격': () => next => [...cards(next), ...repeat(11, cards('attack'))],
+    '나머지는 번갈아': () => next => [...cards(next), ...repeat(6, cards('attack', rest))],
+    '맞춘 카드를 매 판 맨 앞에 끼워 넣기': () => {
+      const kept: BattleCmd[] = [];
+      return next => { kept.unshift(next); return [...cards(...kept), ...repeat(12, cards(rest))]; };
+    },
+    '지난 판 카드를 한 칸 밀기': () => (next, last) => cards(next, ...last.slice(0, 11)),
+  });
+  /** answers는 이번 판 열두 차례의 정답 카드예요. 학생에게는 그중 첫 장만 줘요. */
+  const playByHand = (b: Battle, rest: BattleCmd, name: string, answers: () => BattleCmd[], warmUps: Block[][]) => {
+    const plan = byHand(rest)[name]();
+    let last: BattleCmd[] = [];
+    for (const program of warmUps) { last = answers(); b.runRound(program); }
+    expect(b.outcome).toBe('continue');
+    while (b.outcome === 'continue') {
+      const now = answers();
+      b.runRound(plan(nextClueOnly(now, 0)[0]!, last));
+      last = now;
+    }
+    return b.outcome;
+  };
+
+  it('4장: 물결과 행동의 짝을 다 알아도 ‘만약’ 없이 손으로 놓아서는 이기지 못해요', () => {
+    // 첫 판에 살펴보고 몇 판을 더 막으며 기다리든, 어느 물결에서 시작해도 같아요.
+    for (const level of [10, 12, 18]) for (const id of ['fogJelly', 'ledgerOcto']) for (let waited = 0; waited <= 10; waited++) for (const name of Object.keys(byHand('guard'))) {
+      const b = setup(id, level);
+      const answers = () => b.values().map((wave): BattleCmd => wave === 3 ? 'guard' : wave === 2 ? 'wait' : 'attack');
+      const warmUps = [observeProgram, ...Array.from({ length: waited }, () => repeat(12, cards('guard')))];
+      expect(playByHand(b, 'guard', name, answers, warmUps), `${id} Lv${level} ${waited}판 뒤 ${name}`).not.toBe('win');
+    }
+  });
+
+  it('5장: 다음 슬라임을 바르게 알아봐도 모델 조건 없이 손으로 놓아서는 이기지 못해요', () => {
+    for (const level of [11, 14, 18]) for (const id of ['shapeSlime', 'shiftKing']) for (let waited = 0; waited <= 11; waited++) for (const name of Object.keys(byHand('wait'))) {
+      const b = setup(id, level);
+      const answers = () => b.clone().runRound(cards(...Array.from({ length: 12 }, (): BattleCmd => 'wait')))
+        .ticks.map((t): BattleCmd => t.classification?.actual === 'playful' ? 'attack' : 'wait');
+      const warmUps = Array.from({ length: waited }, () => cards('wait'));
+      expect(playByHand(b, 'wait', name, answers, warmUps), `${id} Lv${level} ${waited}판 뒤 ${name}`).not.toBe('win');
+    }
+  });
+
+  it('4장 물결은 이어지는 두 판이 겹치지 않아서, 지난 판을 외워도 다음 판을 알 수 없어요', () => {
+    for (const id of ['fogJelly', 'ledgerOcto']) {
+      const { values, actions } = MOBS[id].dataPattern!;
+      const perRound = MOBS[id].roundTicks!;
+      expect(values.length, id).toBeGreaterThanOrEqual(perRound * 2);
+      expect(actions).toEqual(['idle', 'guard', 'smash']);
+      // 어느 판에서 시작해도 세 물결이 고르게 나와서, 첫 판에 짝을 모두 살펴볼 수 있어요.
+      for (let round = 0; round < values.length; round++) {
+        const waves = Array.from({ length: perRound }, (_, i) => values[(round * perRound + i) % values.length]);
+        for (const wave of [1, 2, 3]) expect(waves.filter(v => v === wave).length, `${id} ${round + 1}판 물결 ${wave}`).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });
