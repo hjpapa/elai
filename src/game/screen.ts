@@ -127,5 +127,21 @@ export function crispZoom(width: number, height: number, ratioNow: number, rule:
 export const WORLD_ZOOM: ZoomRule = { viewW: 400, viewH: 240, minCss: 2, maxCss: 6 };
 /** 전투 무대(위 막대와 아래 카드 패널 사이) */
 export const BATTLE_ZOOM: ZoomRule = { viewW: 230, viewH: 110, minCss: 2, maxCss: 5, slack: 0.1 };
+/** 경기장 가운데의 세로 위치(논리 픽셀) */
+export const ARENA_Y = 36;
+/** 전투 화면의 위 막대와 아래 카드 패널 높이(CSS 픽셀, 어림값) */
+export const BATTLE_TOP = 70;
+export const BATTLE_PANEL = 270;
+
+/**
+ * 전투 카메라의 배율과 세로 가운데(논리 픽셀). 위 막대와 카드 패널 사이의 빈 곳 가운데에 경기장이 와요.
+ * 막대·패널은 CSS 픽셀이고 캔버스는 기기 픽셀이라 화면 배율을 곱해요.
+ */
+export function battleView(width: number, height: number, ratioNow: number): { zoom: number; centerY: number } {
+  const avail = Math.max(120 * ratioNow, height - (BATTLE_TOP + BATTLE_PANEL) * ratioNow);
+  const zoom = crispZoom(width, avail, ratioNow, BATTLE_ZOOM);
+  const targetY = BATTLE_TOP * ratioNow + avail / 2;
+  return { zoom, centerY: ARENA_Y + (height / 2 - targetY) / zoom };
+}
 /** 첫 화면의 작은 섬 */
 export const TITLE_ZOOM: ZoomRule = { viewW: 260, viewH: 200, minCss: 2, maxCss: 6, slack: 0.1 };

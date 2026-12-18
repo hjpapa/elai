@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BATTLE_ZOOM, TITLE_ZOOM, WORLD_ZOOM, bufferLimit, canvasSize, crispZoom, pixelRatio } from '../src/game/screen';
+import {
+  ARENA_Y, BATTLE_PANEL, BATTLE_TOP, BATTLE_ZOOM, TITLE_ZOOM, WORLD_ZOOM, battleView, bufferLimit, canvasSize, crispZoom, pixelRatio,
+} from '../src/game/screen';
 
 /** 창(CSS 픽셀)과 화면 배율로 탐험 맵 배율을 구해요. */
 const world = (cssW: number, cssH: number, dpr: number) => {
@@ -89,5 +91,18 @@ describe('화면 배율', () => {
     expect(crispZoom(1920, 1080, 1.5, WORLD_ZOOM)).toBe(4);
     // 전투 무대는 10%까지 모자라도 괜찮아서 크롬북에서 4배로 크게 보여요.
     expect(crispZoom(1366, 768 - 340, 1, BATTLE_ZOOM)).toBe(4);
+  });
+
+  it('전투 무대: 화면 방향과 배율이 어떻든 경기장이 위 막대와 카드 패널 사이 가운데에 와요', () => {
+    for (const [w, h] of [[820, 1180], [1180, 820], [1024, 768], [1366, 768], [1920, 1080], [390, 844]]) for (const dpr of [1, 1.25, 1.5, 2]) {
+      const r = pixelRatio(w, h, dpr);
+      const { width, height } = canvasSize(w, h, r);
+      const { zoom, centerY } = battleView(width, height, r);
+      // 카메라가 보는 곳은 화면 한가운데예요. 경기장 가운데가 화면 위에서 몇 CSS 픽셀에 있는지 구해요.
+      const arena = (height / 2 + (ARENA_Y - centerY) * zoom) / r;
+      const top = arena - BATTLE_TOP, bottom = h - BATTLE_PANEL - arena;
+      expect(top, `${w}×${h} ${dpr}배`).toBeGreaterThan(0);
+      expect(Math.abs(top - bottom), `${w}×${h} ${dpr}배`).toBeLessThan(1);
+    }
   });
 });

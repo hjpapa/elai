@@ -8,7 +8,7 @@ import { playSfx } from '../../fx/sfx';
 import type { TickEvent } from '../battle/sim';
 import { fitArt } from '../density';
 import { isoToScreen } from '../iso/iso';
-import { BATTLE_ZOOM, canvasRatio, crispZoom } from '../screen';
+import { battleView, canvasRatio } from '../screen';
 import { addShadow } from '../shadow';
 
 export interface BattleSceneData {
@@ -39,19 +39,15 @@ export class BattleScene extends Phaser.Scene {
     this.mobDef = data.mob;
     this.guardChain = 0;
     this.events.on('round-complete', this.roundComplete, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('round-complete', this.roundComplete, this));
+    // 전투 중에 태블릿을 돌리거나 창 크기를 바꿔도 경기장이 보이게 카메라를 다시 맞춰요.
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off('round-complete', this.roundComplete, this);
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.fitCamera, this);
+    });
     this.shadows = [];
-    const cam = this.cameras.main;
-    cam.setBackgroundColor('#1b1f2a');
-    // 위 막대(약 70px)와 아래 카드 패널(약 340px) 사이의 빈 곳에 경기장을 놓아요.
-    // 막대·패널은 CSS 픽셀이고 캔버스는 기기 픽셀이라 화면 배율을 곱해요.
-    const { width, height } = this.scale;
-    const r = canvasRatio();
-    const avail = Math.max(120 * r, height - 340 * r);
-    const zoom = crispZoom(width, avail, r, BATTLE_ZOOM);
-    cam.setZoom(zoom);
-    const targetY = 70 * r + avail / 2;
-    cam.centerOn(0, 36 + (height / 2 - targetY) / zoom);
+    this.cameras.main.setBackgroundColor('#1b1f2a');
+    this.fitCamera();
 
     for (let y = -1; y <= 5; y++) {
       for (let x = -1; x <= 5; x++) {
@@ -97,6 +93,11 @@ export class BattleScene extends Phaser.Scene {
       const img = addShadow(this, key, owner.x, owner.y);
       if (img) this.shadows.push({ img, owner });
     }
+  }
+
+  private fitCamera(): void {
+    const { zoom, centerY } = battleView(this.scale.width, this.scale.height, canvasRatio());
+    this.cameras.main.setZoom(zoom).centerOn(0, centerY);
   }
 
   update(): void {
