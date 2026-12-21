@@ -11,13 +11,7 @@ export function initIcons(manager: Phaser.Textures.TextureManager): void {
 }
 
 export function icon(key: string, frame = 0): string {
-  const id = `${key}#${frame}`;
-  const hit = cache.get(id);
-  if (hit) return hit;
-  if (!textures?.exists(key)) return '';
-  const url = textures.getBase64(key, frame);
-  cache.set(id, url);
-  return url;
+  return composite([{ key, frame }]);
 }
 
 /** 여러 레이어(캐릭터 + 모자 + 도구)를 한 장으로 합쳐요. */
@@ -32,7 +26,8 @@ export function composite(layers: { key: string; frame?: number }[]): string {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(...frames.map((f) => f.cutWidth));
   canvas.height = Math.max(...frames.map((f) => f.cutHeight));
-  const ctx = canvas.getContext('2d');
+  // 마을 입장 때 여러 아이콘을 바로 PNG로 읽어요. 화면을 그리는 GPU와 경합을 줄여요.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (ctx) ctx.imageSmoothingEnabled = false;
   for (const frame of frames) {
     const src = frame.source.image as CanvasImageSource;

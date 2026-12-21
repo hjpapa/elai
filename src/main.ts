@@ -28,6 +28,8 @@ export const titleReady = new Promise<TitleScene>((resolve) => {
   app.game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
+    // 이 게임은 오브젝트별 Pre FX를 쓰지 않아요. 부팅할 때 전용 렌더 타깃을 미리 만들지 않아요.
+    disablePreFX: true,
     pixelArt: true,
     roundPixels: true,
     backgroundColor: '#1b1f2a',

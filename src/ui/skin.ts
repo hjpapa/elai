@@ -46,7 +46,8 @@ function framePng(textures: Phaser.Textures.TextureManager, key: string, frame: 
   const canvas = document.createElement('canvas');
   canvas.width = f.cutWidth;
   canvas.height = f.cutHeight;
-  const ctx = canvas.getContext('2d');
+  // 색을 바꾸고 PNG로 읽어 낼 때마다 GPU 작업이 끝날 때까지 기다리지 않도록 해요.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
   if (paper) {
