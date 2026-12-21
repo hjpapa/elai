@@ -1,23 +1,25 @@
 import { ITEMS } from '../data/rpg/items';
-import { PRACTICE_MATERIALS } from '../data/rpg/loot';
+import { GUARANTEED_AT, PRACTICE_MATERIALS, RARE_MATERIAL } from '../data/rpg/loot';
 import { MOBS } from '../data/rpg/mobs';
 import { CRAFT_DECOR, RECIPES, type Cost, type Recipe } from '../data/rpg/recipes';
 import { playSfx } from '../fx/sfx';
 import { app } from '../game/app';
 import { costReason, craftReason, nextUpgrade, upgradeHp } from '../game/rpg/craft';
-import { h, lines } from './dom';
+import { h, josa, lines } from './dom';
 import { icon, pxImg } from './icons';
 import './craft.css';
 
+const MATERIAL_TIP = '재료를 누르면 얻는 곳을 알려 줘요.';
+
 function source(id: string): string {
-  if (id === 'rainbowShard') return '연습 대결에서 가끔 얻어요.';
-  const key = Object.keys(PRACTICE_MATERIALS).find(k => PRACTICE_MATERIALS[k] === id);
-  if (!key) return '마을에서 하루의 가게를 찾아가요.';
-  const mob = MOBS[key];
-  const chapter = mob.chapter.slice(2) + '장';
-  return app.state.hasFlag(mob.chapter + '-clear')
-    ? chapter + ' ' + mob.name + ' 연습 대결에서 모아요.'
-    : chapter + '을 마치면 모을 수 있어요.';
+  if (id === RARE_MATERIAL) return '연습 전리품을 받을 때\n' + GUARANTEED_AT + '번 안에 꼭 나와요.';
+  const mobs = Object.keys(PRACTICE_MATERIALS).filter(k => PRACTICE_MATERIALS[k] === id).map(k => MOBS[k]);
+  if (!mobs.length) return '마을에서 하루의 가게를 찾아가요.';
+  const chapter = mobs[0].chapter;
+  const label = chapter.slice(2) + '장';
+  return app.state.hasFlag(chapter + '-clear')
+    ? label + ' 연습 대결에서 이겨요.\n' + mobs.map(m => m.name).join('·')
+    : label + '을 마치고 정화한 몹과\n연습 대결을 해요.';
 }
 
 export function openCraft(): void {
@@ -26,14 +28,14 @@ export function openCraft(): void {
   const coins = h('strong', {});
   const tabs = h('div', { class: 'craft-tabs' });
   const list = h('div', { class: 'craft-list' });
-  const status = h('div', { class: 'craft-status', role: 'status' });
+  const status = h('div', { class: 'craft-status', role: 'status' }, MATERIAL_TIP);
   let group: Recipe['group'] | 'upgrade' = 'tool';
   const groups = { tool: '도구', cosmetic: '꾸미기', decor: '장식', upgrade: '강화' } as const;
 
   function ingredient([id, need]: [string, number]) {
     const item = ITEMS[id], have = s.itemQty(id);
     return h('button', { class: 'craft-need' + (have < need ? ' short' : ''),
-      onclick: () => { status.textContent = source(id); } },
+      onclick: () => { status.replaceChildren(h('span', {}, ...lines(source(id)))); } },
       pxImg(icon(item.icon), 22), item.name, h('b', {}, have + '/' + need));
   }
 
@@ -44,8 +46,9 @@ export function openCraft(): void {
       'aria-label': name + ' ' + action, onclick: () => {
         if (!(upgrade ? s.upgrade(id) : s.craft(id))) return;
         playSfx('craft');
-        const particle = (name.charCodeAt(name.length - 1) - 44032) % 28 ? '을' : '를';
-        status.replaceChildren(pxImg(icon(sprite), 30), name + particle + (upgrade ? ' 강화했어요!' : ' 만들었어요!'));
+        const result = josa(name, '을', '를') + (upgrade ? ' 강화했어요!' : ' 만들었어요!');
+        const next = group === 'cosmetic' ? '\n가방 → 꾸미기로 가요.' : '';
+        status.replaceChildren(pxImg(icon(sprite), 30), h('span', {}, ...lines(result + next)));
         render();
         tabs.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
       } }, action);
@@ -82,7 +85,7 @@ export function openCraft(): void {
   for (const key of Object.keys(groups) as (keyof typeof groups)[]) {
     tabs.append(h('button', { class: 'btn small', onclick: () => {
       group = key;
-      status.textContent = '';
+      status.textContent = MATERIAL_TIP;
       list.scrollTop = 0;
       render();
     } }, groups[key]));

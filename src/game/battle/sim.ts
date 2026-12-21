@@ -7,6 +7,11 @@ export const CARD_COST: Record<BattleCmd, number> = { attack: 1, guard: 1, heal:
 /** 이만큼 지나도 끝나지 않으면 로비가 지쳐서 져요(막기만 반복하는 경우 방지) */
 export const MAX_ROUNDS = 12;
 
+/** 마지막 공격 예고만 남고 몹이 먼저 정화된 경우는 실제로 막은 것이 아니에요. */
+export function perfectRound(ticks: readonly TickEvent[]): boolean {
+  return ticks.some(t => t.guarded) && ticks.every(t => !t.taken);
+}
+
 export const ACTION_LABEL: Record<MobAction, string> = {
   attack: '공격',
   guard: '막기',

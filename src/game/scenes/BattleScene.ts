@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
 import type { BattleCmd, MobAction, MobDef, SaveData } from '../../data/schema';
-import { visibleHat } from '../rpg/look';
-import { ITEMS } from '../../data/rpg/items';
+import { playerOverlays } from '../rpg/look';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
 import { ASSET_BY_KEY, MOB_FRAMES, originOf } from '../assets';
 import { playSfx } from '../../fx/sfx';
-import type { TickEvent } from '../battle/sim';
+import { perfectRound, type TickEvent } from '../battle/sim';
 import { fitArt } from '../density';
 import { isoToScreen } from '../iso/iso';
 import { battleView, canvasRatio } from '../screen';
@@ -67,10 +66,8 @@ export class BattleScene extends Phaser.Scene {
       return fitArt(this.add.image(pos.x, pos.y, key, frame)).setOrigin(o.x, o.y).setFlipX(flip).setDepth(pos.y + 10);
     };
     this.hero = [stand('char-player', this.heroPos, 0)];
-    for (const slot of ['hat', 'tool'] as const) {
-      const id = data.save.equipment[slot];
-      const overlay = slot === 'hat' ? visibleHat(data.save) : id ? ITEMS[id]?.overlay : undefined;
-      if (overlay) this.hero.push(stand(overlay, this.heroPos, 0).setDepth(this.heroPos.y + 11));
+    for (const overlay of playerOverlays(data.save)) {
+      this.hero.push(stand(overlay, this.heroPos, 0).setDepth(this.heroPos.y + 11));
     }
     this.robi = [stand('char-robi', robiPos, 0)];
     for (const id of data.save.robiParts) {
@@ -109,9 +106,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private roundComplete(ticks: readonly TickEvent[]): void {
-    // 몹이 한 번이라도 덤벼든 실행에서 하나도 다치지 않았을 때만이에요(쉬기·힘 모으기만 한 실행은 빼요).
-    const attacked = ticks.some(t => t.mobAction === 'attack' || t.mobAction === 'smash');
-    if (attacked && ticks.every(t => t.taken === 0)) {
+    if (perfectRound(ticks)) {
       this.floatText('완벽!', 0, this.heroPos.y + 20, '#ffdc69', 13);
     }
   }

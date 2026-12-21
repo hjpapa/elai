@@ -1,19 +1,12 @@
 import { NPCS } from '../data/npcs';
-import { visibleHat } from '../game/rpg/look';
-import { ITEMS } from '../data/rpg/items';
+import { playerOverlays, type Look } from '../game/rpg/look';
 import { ROBI_PARTS } from '../data/rpg/robiParts';
 import type { SaveData } from '../data/schema';
 import { composite, icon } from './icons';
 
 /** 장비를 겹친 플레이어 모습(앞 대기 프레임) */
-export function playerLook(save: SaveData, frame = 0): string {
-  const layers = [{ key: 'char-player', frame }];
-  for (const slot of ['hat', 'tool'] as const) {
-    const id = save.equipment[slot];
-    const overlay = slot === 'hat' ? visibleHat(save) : id ? ITEMS[id]?.overlay : undefined;
-    if (overlay) layers.push({ key: overlay, frame });
-  }
-  return composite(layers);
+export function playerLook(save: SaveData, frame = 0, preview?: Look): string {
+  return composite(['char-player', ...playerOverlays(save, preview)].map(key => ({ key, frame })));
 }
 
 export function robiLook(save: SaveData, frame = 0): string {

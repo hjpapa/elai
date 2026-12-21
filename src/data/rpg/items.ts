@@ -47,7 +47,17 @@ const list: ItemDef[] = [
   { id: 'featherCap', name: '깃털 모자', icon: 'icon-item-feather-cap', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-feather', rarity: 'rare', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
   { id: 'starBeanie', name: '별 털모자', icon: 'icon-item-star-beanie', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-beanie', rarity: 'rare', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
   { id: 'rainbowCap', name: '무지개 모자', icon: 'icon-item-rainbow-cap', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-rainbow', rarity: 'legend', desc: '모자 모양만 바꿔요.\n장비의 능력은 그대로예요.' },
+  { id: 'bunnyBand', name: '토끼 머리띠', icon: 'icon-item-bunny-band', kind: 'cosmetic', slot: 'hat', overlay: 'equip-hat-bunny', rarity: 'common', desc: '두 귀가 쫑긋 솟았어요.\n가방에서 처음 쓰면 내 것이 돼요.' },
+  { id: 'sunHood', name: '햇살 후드', icon: 'icon-item-outfit-sun', kind: 'cosmetic', slot: 'outfit', overlay: 'equip-outfit-sun', rarity: 'common', desc: '햇살처럼 밝은 옷이에요.\n가방에서 처음 입으면 내 것이 돼요.' },
+  { id: 'sproutOveralls', name: '새싹 멜빵옷', icon: 'icon-item-outfit-sprout', kind: 'cosmetic', slot: 'outfit', overlay: 'equip-outfit-sprout', rarity: 'common', desc: '새싹을 닮은 멜빵옷이에요.\n가방에서 처음 입으면 내 것이 돼요.' },
+  { id: 'berryCape', name: '딸기 망토', icon: 'icon-item-outfit-berry', kind: 'cosmetic', slot: 'outfit', overlay: 'equip-outfit-berry', rarity: 'uncommon', desc: '잘 익은 딸기 빛깔이에요.\n장비의 능력은 그대로예요.' },
+  { id: 'seaStripes', name: '바다 줄무늬 옷', icon: 'icon-item-outfit-sea', kind: 'cosmetic', slot: 'outfit', overlay: 'equip-outfit-sea', rarity: 'uncommon', desc: '푸른 물결이 줄지어 있어요.\n장비의 능력은 그대로예요.' },
+  { id: 'starCoat', name: '별빛 외투', icon: 'icon-item-outfit-star', kind: 'cosmetic', slot: 'outfit', overlay: 'equip-outfit-star', rarity: 'rare', desc: '밤하늘의 별빛을 담았어요.\n장비의 능력은 그대로예요.' },
+  { id: 'rainbowJacket', name: '무지개 재킷', icon: 'icon-item-outfit-rainbow', kind: 'cosmetic', slot: 'outfit', overlay: 'equip-outfit-rainbow', rarity: 'legend', desc: '무지개 조각으로 물들였어요.\n장비의 능력은 그대로예요.' },
 ];
+
+/** 새 저장과 옛 저장 모두 가방에서 처음 입을 때 받아요. */
+export const WARDROBE_GIFTS: readonly string[] = ['bunnyBand', 'sunHood', 'sproutOveralls'];
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(list.map((i) => [i.id, i]));
 

@@ -6,12 +6,12 @@ import { xpForLevel } from '../src/data/rpg/levels';
 import { MOBS } from '../src/data/rpg/mobs';
 import { ROBI_PARTS } from '../src/data/rpg/robiParts';
 import type { BattleCmd, Block, Cond } from '../src/data/schema';
-import { Battle } from '../src/game/battle/sim';
+import { Battle, perfectRound } from '../src/game/battle/sim';
 import { freshSave } from '../src/game/rpg/state';
 import { derivedStats, programSlots } from '../src/game/rpg/stats';
 import { buildDemoSave } from '../src/game/rpg/demo';
 import {
-  battleConditions, battleGate, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced,
+  battleConditions, battleGate, battleHint, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced,
   missedText, missingPart, partGateText, partGiver, WAVE_TEXT, waveFeedback, wavesRecorded,
 } from '../src/missions/battle/guidance';
 
@@ -117,6 +117,68 @@ describe('장별 전투 조건', () => {
     expect(battleGate(MOBS.shiftKing, save)).toBe(BATTLE_TEXT.modelMissing);
     expect(battleGate(MOBS.cometFox, save)).not.toBe(BATTLE_TEXT.modelMissing);
   });
+});
+
+describe('전투 힌트는 지금 놓은 카드에서 다음 한 걸음을 짚어요', () => {
+  function ask(id: string, program: Block[], round = 0, seen: number[] = []) {
+    const mob = MOBS[id];
+    const repeat = !['ch0', 'ch1'].includes(mob.chapter);
+    const battle = new Battle({ stats: derivedStats(freshSave('힌트')), hp: 20, slots: 5, mob });
+    const text = battleHint(mob, {
+      program, round, recorded: new Set(seen), repeat, intents: battle.displayIntents(),
+      balanceLocked: battle.balanceLocked, conditions: battleConditions(mob, repeat ? Object.keys(ROBI_PARTS) : []),
+    });
+    expectStudentText(text);
+    return text;
+  }
+
+  it('카드 칸과 반복, 도마뱀 두 종류의 다른 차례 수를 구분해요', () => {
+    expect(ask('dummy', cards('wait', 'wait'))).toContain('2번째');
+    expect(ask('bugWorm', MOBS.bugWorm.prefill!)).toContain('2번째는 강타');
+    expect(ask('echoBat', [])).toContain('반복 안에');
+    expect(ask('batKing', [])).toContain('네 칸');
+    expect(ask('mirageLizard', [])).toContain('8번');
+    expect(ask('lizardChief', [])).toContain('12번');
+  });
+
+  it('관찰 전, 관찰이 끝난 직후, 빈 갈래와 짧은 반복을 따로 안내해요', () => {
+    const scan = [...cards('scan'), ...repeat(11, cards('guard'))];
+    for (const id of ['fogJelly', 'ledgerOcto']) {
+      expect(ask(id, [])).toBe(WAVE_TEXT.hintCollect);
+      expect(ask(id, scan)).toContain('실행');
+      expect(ask(id, scan, 1, [1, 2, 3])).toBe(WAVE_TEXT.replaceScan);
+      const hint = (body: Block[]) => ask(id, repeat(2, body), 1, [1, 2, 3]);
+      expect(hint([])).toContain('몹이 강타한다면');
+      expect(hint([when('enemySmash', [], [])])).toContain('막기');
+      expect(hint([when('enemySmash', cards('guard'), [])])).toContain('아니면');
+      expect(hint([when('enemyIdle', [], [])])).toContain('공격');
+      expect(hint([when('enemyIdle', cards('attack'), [])])).toContain('막기');
+      expect(hint([when('enemyGuard', [], [])])).toContain('몹이 강타한다면');
+      expect(hint([when('enemySmash', cards('guard'), cards('attack'))])).toContain('12번');
+    }
+  });
+
+  it('분류·예측·일반 조건과 보호막을 구분하고 숨은 행동을 미리 보여 주지 않아요', () => {
+    expect(ask('shiftKing', repeat(12, []))).toContain('내 모델');
+    expect(ask('shapeSlime', repeat(12, [when('modelPlayful', cards('attack'), [])]))).toContain('쉬기');
+    expect(ask('cometFox', [])).toBe(BATTLE_TEXT.forecastHint);
+    expect(ask('starFox', repeat(12, cards('guard')), 1)).toContain('지워요');
+    expect(ask('cometFox', repeat(12, []), 1)).toContain('강타 위험');
+    expect(ask('babbleParrot', [])).toContain('만약');
+    expect(ask('biasGolem', [])).toContain('성의 초상화');
+  });
+});
+
+it('완벽은 실제 공격을 막아야 해요. 반격 전에 정화한 예고는 세지 않아요', () => {
+  const fight = () => new Battle({ stats: derivedStats(freshSave('연습')), hp: 20, slots: 2, mob: MOBS.dummy });
+  const b = fight();
+  b.mobHp = 1;
+  const last = b.runRound(cards('wait', 'attack'));
+  expect(last.outcome).toBe('win');
+  expect(last.ticks.at(-1)?.mobAction).toBe('attack');
+  expect(perfectRound(last.ticks)).toBe(false);
+  expect(perfectRound(fight().runRound(cards('wait', 'guard')).ticks)).toBe(true);
+  expect(perfectRound(fight().runRound(cards('wait', 'wait')).ticks)).toBe(false);
 });
 
 describe('4장 물결 조건 안내', () => {

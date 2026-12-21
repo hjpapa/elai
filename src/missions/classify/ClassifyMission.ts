@@ -1,4 +1,6 @@
+import { showMissionMessage } from '../core/feedback';
 import { evaluateSearch, searchGrid } from './search';
+import { classifyHint } from './hints';
 import type { Point, ClassifyData } from '../../data/schema';
 import { clear, h, lines } from '../../ui/dom';
 import type { MissionContext, MissionEngine } from '../core/types';
@@ -31,8 +33,8 @@ export class ClassifyMission implements MissionEngine {
       if (!result) { root.append(h('p', {}, '길 자료를 다시 확인해요.')); return; }
       if (!this.path.length) this.path = [{ ...result.start }];
       root.append(h('p', {}, '물결을 한 칸씩 퍼뜨린 뒤,\n출발부터 가장 짧은 길을 눌러요.'),
-        h('div', { class: 'row' }, h('button', { class: 'btn', 'aria-label': '물결 한 칸 퍼뜨리기', onclick: () => { this.wave = Math.min(this.wave + 1, Math.max(...result.distances.flat())); this.render(); } }, '물결 한 칸 퍼뜨리기'),
-        h('button', { class: 'btn', 'aria-label': '길 다시 고르기', onclick: () => { this.path = [{ ...result.start }]; this.render(); } }, '길 다시 고르기')),
+        h('div', { class: 'row' }, h('button', { class: 'btn', 'aria-label': '물결 한 칸 퍼뜨리기', onclick: () => { this.wave = Math.min(this.wave + 1, Math.max(...result.distances.flat())); this.message = ''; this.render(); } }, '물결 한 칸 퍼뜨리기'),
+        h('button', { class: 'btn', 'aria-label': '길 다시 고르기', onclick: () => { this.path = [{ ...result.start }]; this.message = ''; this.render(); } }, '길 다시 고르기')),
         h('p', {}, '지금 물결: ' + this.wave + '칸 · 고른 길: ' + (this.path.length - 1) + '칸'));
       const board = h('div', { role: 'group', 'aria-label': '물결 탐색 지도', style: 'display:grid;grid-template-columns:repeat(' + grid[0].length + ',minmax(0,32px));gap:2px;max-width:100%' });
       grid.forEach((row, y) => [...row].forEach((cell, x) => {
@@ -58,7 +60,7 @@ export class ClassifyMission implements MissionEngine {
         for (let i = 0; i < target.length; i++) grid.append(h('button', {
           class: 'btn small', style: 'padding:0;width:32px;height:32px;background:' + (current[i] === '1' ? '#388e9e' : '#172131'),
           'aria-label': card.label + ' ' + (Math.floor(i / card.features[0].length) + 1) + '행 ' + (i % card.features[0].length + 1) + '열', 'aria-pressed': current[i] === '1' ? 'true' : 'false',
-          onclick: () => { this.groups[card.id] = current.slice(0, i) + (current[i] === '1' ? '0' : '1') + current.slice(i + 1); this.render(); }
+          onclick: () => { this.groups[card.id] = current.slice(0, i) + (current[i] === '1' ? '0' : '1') + current.slice(i + 1); this.message = ''; this.render(); }
         }, current[i]));
         root.append(grid, h('p', {}, '켜진 칸: ' + [...current].filter(v => v === '1').length + '개'));
       }
@@ -68,7 +70,7 @@ export class ClassifyMission implements MissionEngine {
       root.append(h('h3', {}, '종류별 개수와 막대그래프'));
       for (const group of d.groups) {
         const count = this.counts[group.id] ?? 0;
-        const adjust = (delta: number) => { this.counts[group.id] = Math.max(0, Math.min(d.cards.length, count + delta)); this.render(); };
+        const adjust = (delta: number) => { this.counts[group.id] = Math.max(0, Math.min(d.cards.length, count + delta)); this.message = ''; this.render(); };
         root.append(h('div', { class: 'card', style: 'cursor:default' },
           h('div', { class: 'row' }, h('b', {}, group.label),
             h('button', { class: 'btn small', 'aria-label': group.label + ' 줄이기', onclick: () => adjust(-1) }, '−'),
@@ -84,7 +86,7 @@ export class ClassifyMission implements MissionEngine {
         for (const weight of [8, 4, 2, 1]) bits.append(h('button', {
           class: 'btn small ' + (value & weight ? 'primary' : ''),
           'aria-label': card.label + ' ' + weight + '의 자리', 'aria-pressed': value & weight ? 'true' : 'false',
-          onclick: () => { this.groups[card.id] = String(value ^ weight); this.render(); }
+          onclick: () => { this.groups[card.id] = String(value ^ weight); this.message = ''; this.render(); }
         }, weight + ': ' + (value & weight ? '1' : '0')));
         row.append(bits, h('p', {}, '현재 값: ' + value + ' (' + value.toString(2).padStart(4, '0') + ')')); root.append(row);
       }
@@ -92,6 +94,7 @@ export class ClassifyMission implements MissionEngine {
       root.append(h('p', {}, '질문을 골라 규칙 나무를 만들어요.'));
       const questions = h('div', { class: 'choices' });
       for (const q of d.questions ?? []) questions.append(h('button', { class: 'choice', 'data-question': q.id, 'aria-pressed': this.questions.includes(q.id) ? 'true' : 'false', onclick: () => {
+        this.message = '';
         if (this.questions.includes(q.id)) this.questions = this.questions.filter(id => id !== q.id);
         else if (this.questions.length < (d.maxQuestions ?? 20)) this.questions.push(q.id);
         else this.message = `질문은 ${d.maxQuestions}개까지 골라요.\n고른 질문을 다시 누르면 빠져요.`;
@@ -108,18 +111,24 @@ export class ClassifyMission implements MissionEngine {
     } else {
       root.append(h('p', {}, d.mode === 'cluster' ? '이름표 없이 비슷한 카드끼리 묶어요.' : '카드에 알맞은 이름표를 골라요.'));
       for (const card of d.cards) {
-        const select = h('select', { 'aria-label': card.label + ' 묶음', style: 'max-width:100%;min-height:44px', onchange: (event: Event) => { this.groups[card.id] = (event.target as HTMLSelectElement).value; } },
+        const select = h('select', { 'aria-label': card.label + ' 묶음', style: 'max-width:100%;min-height:44px', onchange: (event: Event) => {
+          this.groups[card.id] = (event.target as HTMLSelectElement).value;
+          if (this.message || this.note) { this.message = ''; this.note = null; this.render(); }
+        } },
           h('option', { value: '' }, '묶음을 골라요'), ...d.groups.map(g => h('option', { value: g.id }, g.label)));
         select.value = this.groups[card.id] ?? '';
         root.append(h('div', { class: 'card', style: 'cursor:default' }, h('label', {}, card.label, h('br'), select)));
       }
     }
     if (this.note) root.append(h('p', { class: 'muted', role: 'status' }, this.note));
-    if (this.message) root.append(h('div', { class: 'robi-say', role: 'status' }, ...lines(this.message)));
+    showMissionMessage(root, this.message);
     root.append(h('div', { class: 'row end' },
-      h('button', { class: 'btn', onclick: () => { this.hints++; this.message = d.hint; this.render(); } }, '힌트'),
+      h('button', { class: 'btn', onclick: () => { this.hints++; this.message = this.nextStep(); this.render(); } }, '힌트'),
       h('button', { class: 'btn primary', 'aria-label': d.mode === 'search' ? '고른 길 확인' : d.mode === 'balance' ? '고친 자료 확인' : '나눈 결과 확인', onclick: () => this.verify() }, d.mode === 'search' ? '고른 길 확인' : d.mode === 'balance' ? '고친 자료 확인' : '나눈 결과 확인')));
     if (focusedLabel) [...root.querySelectorAll<HTMLElement>('[aria-label]')].find(el => el.getAttribute('aria-label') === focusedLabel)?.focus();
+  }
+  private nextStep(): string {
+    return classifyHint(this.data, this.groups, this.counts, this.path, this.wave, this.attempts, this.questions);
   }
   private verify(): void {
     this.attempts++;
@@ -136,6 +145,7 @@ export class ClassifyMission implements MissionEngine {
 
       const root = this.ctx.root;
       clear(root);
+      showMissionMessage(root, '');
       const title = h('h3', { tabindex: '-1' }, '이렇게 나눈 까닭이에요');
       root.append(title);
       for (const group of this.data.groups) {
@@ -148,19 +158,12 @@ export class ClassifyMission implements MissionEngine {
       return;
     }
     this.ctx.sfx('fail');
-    // 나누기는 장수를 따로 알려 주고, 말풍선의 단계별 안내(두 번째 힌트, 세 번째부터 첫 카드)는 다른 모드와 같아요.
+    // 나누기는 어느 카드가 틀렸는지 밝히지 않고 장수만 알려 줘요.
     this.note = misplacedNote(this.data, this.groups);
-    this.message = this.data.mode === 'search' ? '가장 짧게 목표까지 이어 봐요.\n물결의 숫자가 하나씩 커지는 길이에요.' : this.data.mode === 'pixels' ? '숫자 1의 자리만 켜 봐요.\n줄과 칸의 위치도 살펴봐요.' : this.data.mode === 'binary' ? '불빛의 값이 목표와 달라요.\n켜진 자리의 수를 더해 봐요.' : (this.data.mode === 'table' || this.data.mode === 'balance') ? '기록과 표의 수가 달라요.\n종류별로 하나씩 세어 봐요.' : '서로 다른 종류가 섞여 있어요.\n나누는 규칙을 다시 살펴봐요.';
-    if (this.attempts === 2) { this.hints++; this.message = this.data.hint; }
-    if (this.attempts >= 3) {
-      this.hints++;
-      const q = this.data.questions?.[0];
-      const firstGroup = this.data.groups[0], firstCard = this.data.cards[0];
-      const firstStep = this.data.mode === 'search' ? searchGrid(firstCard?.features ?? [])?.path[1] : undefined;
-      this.message = firstStep ? `출발 다음은 ${firstStep.y + 1}행 ${firstStep.x + 1}열이에요.\n길 다시 고르기로 새로 시작해요.` : this.data.mode === 'pixels' && firstCard ? '첫째 줄부터 맞춰 봐요.\n' + firstCard.features[0].split('').join(' ') : (this.data.mode === 'table' || this.data.mode === 'balance') && firstGroup ? `${firstGroup.label}부터 세어 봐요.\n${this.data.cards.filter(card => card.group === firstGroup.id).length}개를 표에 놓으면 돼요.`
-        : this.data.mode === 'binary' && firstCard ? '첫 등불부터 살펴봐요.\n' + (Number(firstCard.group) === 0 ? '목표 0은 불을 모두 꺼요.' : `${[8,4,2,1].find(bit => Number(firstCard.group) & bit)}의 자리를 먼저 켜 봐요.`)
-        : this.data.mode === 'tree' && q ? '첫 질문부터 살펴봐요.\n' + q.label : '첫 카드의 특징부터 살펴봐요.\n' + this.data.hint.split('\n')[0];
-    }
+    if (this.attempts >= 2) this.hints++;
+    this.message = this.attempts === 1 && ['sort', 'cluster'].includes(this.data.mode) && this.data.cards.every(c => this.groups[c.id])
+      ? '서로 다른 종류가 섞여 있어요.\n나누는 규칙을 다시 살펴봐요.'
+      : this.nextStep();
     this.render();
   }
 }

@@ -5,19 +5,12 @@ import { ProgramEditor } from '../../ui/programEditor';
 import { GridEnv, type GridFrame, type GridOutcome } from '../core/gridEnv';
 import { countBlocks, run } from '../core/interpreter';
 import type { MissionContext, MissionEngine, Stars } from '../core/types';
+import { blockFailureHint } from './hints';
 import { CodeRunLog } from './runLog';
 
 const ROTATE: Record<Dir, number> = { up: 0, right: 90, down: 180, left: 270 };
 const DIR_NAME: Record<Dir, string> = { up: '위', right: '오른', down: '아래', left: '왼' };
 const STEP_MS = 300;
-
-const FAIL_TEXT: Record<Exclude<GridOutcome, 'success'>, string> = {
-  wrongPaint: '그림과 조금 달라요.\n칠한 칸을 비교해 봐요.',
-  bump: '쿵! 로비가 막힌 곳에 부딪혔어요.\n어느 블록에서 틀렸을까요?',
-  notReached: '로비가 아직 깃발에 도착하지 못했어요.\n블록이 모자란가 봐요.',
-  missingGems: '보석을 모두 줍지 못했어요.',
-  tooLong: '프로그램이 너무 오래 돌아요.\n반복 횟수를 확인해 봐요.',
-};
 
 export function starsFor(blocks: number, optimal: number): Stars {
   if (blocks <= optimal) return 3;
@@ -47,7 +40,7 @@ export class BlockCodeMission implements MissionEngine {
   private busy = false;
   private alive = true;
   /** 한 단계씩 실행할 때의 기록 */
-  private trace: { frames: GridFrame[]; outcome: GridOutcome; at: number } | null = null;
+  private trace: { env: GridEnv; outcome: GridOutcome; at: number } | null = null;
   /** 로비 그림의 회전 각도(누적). 돌기 블록이 언제나 가까운 쪽으로 돌아 보이게 해요. */
   private angle = 0;
 
@@ -186,10 +179,10 @@ export class BlockCodeMission implements MissionEngine {
     );
   }
 
-  private compute(): { frames: GridFrame[]; outcome: GridOutcome } {
+  private compute(): { env: GridEnv; outcome: GridOutcome } {
     const env = new GridEnv(this.data);
     const r = run(this.editor.value, env);
-    return { frames: env.frames, outcome: env.outcome(r.truncated) };
+    return { env, outcome: env.outcome(r.truncated) };
   }
 
   private renderSignals(red: boolean): void {
@@ -222,16 +215,16 @@ export class BlockCodeMission implements MissionEngine {
     this.setBusy(true);
     this.resetBoard();
     this.attempts++;
-    const { frames, outcome } = this.compute();
+    const { env, outcome } = this.compute();
     this.log.ran(outcome, false);
-    for (const f of frames) {
+    for (const f of env.frames) {
       if (!this.alive) return;
       this.showFrame(f);
       await sleep(STEP_MS);
     }
     this.setBusy(false);
     this.trace = null;
-    await this.finishRun(outcome, frames);
+    await this.finishRun(outcome, env);
   }
 
   private async stepOnce(): Promise<void> {
@@ -244,18 +237,18 @@ export class BlockCodeMission implements MissionEngine {
       this.log.ran(this.trace.outcome, true);
     }
     const t = this.trace;
-    if (t.at < t.frames.length) {
-      this.showFrame(t.frames[t.at]);
+    if (t.at < t.env.frames.length) {
+      this.showFrame(t.env.frames[t.at]);
       t.at++;
       this.talk(`${t.at}번째 걸음이에요. 계속 눌러 봐요.`);
     }
-    if (t.at >= t.frames.length) {
+    if (t.at >= t.env.frames.length) {
       this.trace = null;
-      await this.finishRun(t.outcome, t.frames);
+      await this.finishRun(t.outcome, t.env);
     }
   }
 
-  private async finishRun(outcome: GridOutcome, frames: GridFrame[]): Promise<void> {
+  private async finishRun(outcome: GridOutcome, env: GridEnv): Promise<void> {
     if (outcome === 'success') {
       this.editor.highlight(null);
       this.ctx.sfx('success');
@@ -268,12 +261,11 @@ export class BlockCodeMission implements MissionEngine {
       return;
     }
     this.fails++;
-    this.talk(FAIL_TEXT[outcome], 'bad');
+    this.talk(blockFailureHint(this.data, this.editor.value, env, outcome), 'bad');
     if (this.ctx.helpers.debugGlasses) {
-      const bump = frames.find((f) => f.event === 'bump');
+      const bump = env.frames.find((f) => f.event === 'bump');
       if (bump) this.editor.highlight(bump.path, 'err');
       else this.editor.pointAtEnd();
-      if (bump) this.talk('막힌 칸에 부딪혔어요.\n안경이 짚은 빨간 블록을 살펴봐요.', 'bad');
     }
     if (this.fails === 2) this.showHint();
   }

@@ -101,12 +101,21 @@ export class ProgramEditor {
     if (path === null) return;
     const target = this.programEl.querySelector(`[data-path="${path}"]`);
     target?.classList.add(kind);
-    if (!target) return;
+    if (target) this.reveal(target);
+  }
+
+  /** 힌트가 가리키는 빈 갈래가 작은 화면 아래로 숨지 않게 해요. 선택은 바꾸지 않아요. */
+  revealHintTarget(): void {
+    const target = this.programEl.querySelector('.empty-body') ?? this.programEl.querySelector('.k-repeat .num');
+    if (target) this.reveal(target);
+  }
+
+  private reveal(target: Element): void {
     // 블록 목록 안에서만 스크롤해요. 창 전체가 움직이면 휴대폰에서 판(로비·집게)이 화면 밖으로 밀려나요.
     const box = this.programEl.getBoundingClientRect();
     const at = target.getBoundingClientRect();
-    if (at.top < box.top) this.programEl.scrollTop -= box.top - at.top + 4;
-    else if (at.bottom > box.bottom) this.programEl.scrollTop += at.bottom - box.bottom + 4;
+    if (at.top < box.top + 4) this.programEl.scrollTop -= box.top - at.top + 4;
+    else if (at.bottom > box.bottom - 4) this.programEl.scrollTop += at.bottom - box.bottom + 4;
   }
 
   /** 맨 끝에 빠진 블록이 있을 때 커서를 보여 줘요(디버그 안경). */
@@ -209,16 +218,24 @@ export class ProgramEditor {
     }
   }
 
-  private gap(list: string, index: number): HTMLElement {
+  private gap(list: string, index: number, emptyBody = false): HTMLElement {
     const cur = this.cursor.list === list && this.cursor.index === index;
+    const select = () => {
+      this.cursor = { list, index };
+      this.render();
+    };
+    if (emptyBody) {
+      const branch = list.endsWith('.n') ? '아니면' : list.endsWith('.y') ? '만약' : '반복';
+      return h('button', {
+        class: 'gap empty-body' + (cur ? ' cur' : ''), 'aria-label': branch + ' 안에 블록 넣기',
+        'aria-pressed': String(cur), onclick: select,
+      }, cur ? '여기에 놓여요' : '＋ 여기 넣기');
+    }
     return h('div', {
       class: `gap ${cur ? 'cur' : ''}`,
       role: 'button',
       'aria-label': '여기에 블록 넣기',
-      onclick: () => {
-        this.cursor = { list, index };
-        this.render();
-      },
+      onclick: select,
     });
   }
 
@@ -228,7 +245,7 @@ export class ProgramEditor {
       const path = listPath === '' ? `${i}` : `${listPath}.${i}`;
       wrap.append(this.gap(listPath, i), this.renderBlock(b, path));
     });
-    wrap.append(this.gap(listPath, list.length));
+    wrap.append(this.gap(listPath, list.length, !!listPath && !list.length));
     return wrap;
   }
 

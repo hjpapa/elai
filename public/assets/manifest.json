@@ -1448,6 +1448,76 @@
       "density": 2
     },
     {
+      "key": "icon-item-bunny-band",
+      "file": "icon/icon-item-bunny-band.png",
+      "density": 2
+    },
+    {
+      "key": "equip-hat-bunny",
+      "file": "overlay/equip-hat-bunny.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-outfit-sun",
+      "file": "icon/icon-item-outfit-sun.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-outfit-sprout",
+      "file": "icon/icon-item-outfit-sprout.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-outfit-berry",
+      "file": "icon/icon-item-outfit-berry.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-outfit-sea",
+      "file": "icon/icon-item-outfit-sea.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-outfit-star",
+      "file": "icon/icon-item-outfit-star.png",
+      "density": 2
+    },
+    {
+      "key": "icon-item-outfit-rainbow",
+      "file": "icon/icon-item-outfit-rainbow.png",
+      "density": 2
+    },
+    {
+      "key": "equip-outfit-sun",
+      "file": "overlay/equip-outfit-sun.png",
+      "density": 2
+    },
+    {
+      "key": "equip-outfit-sprout",
+      "file": "overlay/equip-outfit-sprout.png",
+      "density": 2
+    },
+    {
+      "key": "equip-outfit-berry",
+      "file": "overlay/equip-outfit-berry.png",
+      "density": 2
+    },
+    {
+      "key": "equip-outfit-sea",
+      "file": "overlay/equip-outfit-sea.png",
+      "density": 2
+    },
+    {
+      "key": "equip-outfit-star",
+      "file": "overlay/equip-outfit-star.png",
+      "density": 2
+    },
+    {
+      "key": "equip-outfit-rainbow",
+      "file": "overlay/equip-outfit-rainbow.png",
+      "density": 2
+    },
+    {
       "key": "fx-hit",
       "file": "fx/fx-hit.png",
       "density": 2

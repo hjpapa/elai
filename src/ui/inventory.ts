@@ -6,6 +6,7 @@ import { playSfx } from '../fx/sfx';
 import { clear, h, lines } from './dom';
 import { icon, pxImg } from './icons';
 import { playerLook } from './portraits';
+import { wardrobe } from './wardrobe';
 
 const TABS: { id: string; label: string; kinds: ItemDef['kind'][] }[] = [
   { id: 'equip', label: '장비', kinds: ['equip'] },
@@ -39,6 +40,23 @@ export function openInventory(): void {
     const stats = s.stats;
     const body = handle.body;
     clear(body);
+    const tabs = h('div', { class: 'tabs bag-tabs', role: 'tablist' },
+      ...TABS.map(t => h('button', {
+        class: 'tab' + (t.id === tab ? ' on' : ''), role: 'tab', 'aria-selected': String(t.id === tab),
+        onclick: () => {
+          if (tab === t.id) return;
+          tab = t.id;
+          selected = null;
+          render();
+          body.scrollTop = 0;
+          body.querySelector<HTMLButtonElement>('.tab.on')?.focus({ preventScroll: true });
+        },
+      }, t.label)));
+    body.append(tabs);
+    if (tab === 'look') {
+      body.append(wardrobe(s));
+      return;
+    }
 
     const slots = h(
       'div',
@@ -91,7 +109,6 @@ export function openInventory(): void {
     const kinds = TABS.find((t) => t.id === tab)!.kinds;
     const owned = d.inventory.filter((st) => st.qty > 0 && kinds.includes(ITEMS[st.id]?.kind));
     const equipped = new Set(Object.values(d.equipment));
-    if (d.look?.hat) equipped.add(d.look.hat);
     const grid = h(
       'div',
       { class: 'items' },
@@ -120,12 +137,7 @@ export function openInventory(): void {
     const item = selected ? ITEMS[selected] : undefined;
     if (item && s.itemQty(item.id) > 0) {
       const actions = h('div', { class: 'row end' });
-      if (item.kind === 'cosmetic') {
-        const wearing = d.look?.hat === item.id;
-        actions.append(h('button', { class: 'btn small primary', onclick: () => {
-          if (s.setLookHat(wearing ? null : item.id)) playSfx('item');
-        } }, wearing ? '벗기' : '쓰기'));
-      } else if (item.slot) {
+      if (item.slot) {
         if (equipped.has(item.id)) {
           actions.append(h('button', { class: 'btn small', onclick: () => (s.unequip(item.slot!), playSfx('click')) }, '벗기'));
         } else {
@@ -187,25 +199,6 @@ export function openInventory(): void {
         h(
           'div',
           {},
-          h(
-            'div',
-            { class: 'tabs', role: 'tablist' },
-            ...TABS.map((t) =>
-              h(
-                'button',
-                {
-                  class: `tab ${t.id === tab ? 'on' : ''}`,
-                  role: 'tab',
-                  onclick: () => {
-                    tab = t.id;
-                    selected = null;
-                    render();
-                  },
-                },
-                t.label,
-              ),
-            ),
-          ),
           grid,
           detail,
         ),

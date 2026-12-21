@@ -2,6 +2,7 @@ import type { MissionProcess, PromptClarifyQuestion, PromptData } from '../../da
 import type { Stars } from '../core/types';
 import { h, lines } from '../../ui/dom';
 import { clarifyProcess, clarifyState, clarifyStars } from './evaluate';
+import { clarifyHint } from './hints';
 
 export class PromptClarify {
   readonly el = h('section', { class: 'order-slot' });
@@ -17,9 +18,11 @@ export class PromptClarify {
   }
 
   ready(): boolean {
-    if (!clarifyState(this.data, this.picked).missing.length) return true;
-    this.message = '의뢰인에게 더 물어봐요.';
+    const hint = clarifyHint(this.data, this.picked);
+    if (!hint) return true;
+    this.message = hint;
     this.draw();
+    this.el.querySelector('[role="status"]')?.scrollIntoView({ block: 'nearest' });
     return false;
   }
 

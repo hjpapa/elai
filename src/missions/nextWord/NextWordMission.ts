@@ -1,7 +1,9 @@
+import { showMissionMessage } from '../core/feedback';
 import type { NextWordData } from '../../data/schema';
 import { clear, h, lines } from '../../ui/dom';
 import type { MissionContext, MissionEngine } from '../core/types';
 import { contextWords, evaluateNextWord, nextWords, nextWordViews, sampleSteps, type NextWordView } from './evaluate';
+import { nextWordHint } from './hints';
 
 const percent = (p: number) => Math.round(p * 100) + '%';
 
@@ -22,8 +24,10 @@ export class NextWordMission implements MissionEngine {
   }
   private help(): void {
     this.hints++;
-    const first = this.views[0], word = first && nextWords(first.corpus.sentences, this.data.start)[0]?.word;
-    this.message = this.attempts >= 3 && word ? '첫 탭에서 ' + word + '부터 골라요.\n다른 탭으로도 이어 봐요.' : this.data.hint;
+    this.message = nextWordHint(this.data, {
+      active: this.active, stories: this.stories, answer: this.answer,
+      sampleAnswer: this.sampleAnswer, attempts: this.attempts,
+    });
   }
   /** 같은 시작으로 젠이 미리 이어 쓴 답: 낱말마다 그때의 비율을 붙여요. */
   private renderSamples(root: HTMLElement): void {
@@ -39,7 +43,7 @@ export class NextWordMission implements MissionEngine {
         h('b', {}, sample.label), h('p', {}, ...words)));
     }
     root.append(h('p', { class: 'muted' }, '밑줄 친 낱말은 그때 덜 나온 말이에요.\n숫자는 그 앞말 뒤에 나온 비율이에요.'), h('p', {}, rule.question.q));
-    rule.question.choices.forEach((text, i) => root.append(h('button', { class: 'choice', 'aria-label': text, 'aria-pressed': this.sampleAnswer === i ? 'true' : 'false', onclick: () => { this.sampleAnswer = i; this.render(); } }, text)));
+    rule.question.choices.forEach((text, i) => root.append(h('button', { class: 'choice', 'aria-label': text, 'aria-pressed': this.sampleAnswer === i ? 'true' : 'false', onclick: () => { this.sampleAnswer = i; this.message = ''; this.render(); } }, text)));
   }
   private render(followWord = false): void {
     const root = this.ctx.root, d = this.data, view = this.views[this.active];
@@ -59,15 +63,15 @@ export class NextWordMission implements MissionEngine {
     const candidates = nextWords(corpus.sentences, context);
     root.append(h('h3', {}, byWindow ? '이 앞말 뒤에 온 말의 횟수' : '다음에 온 말의 횟수'));
     for (const c of candidates) root.append(h('div', {},
-      h('button', { class: 'choice', 'aria-label': c.word + ' 고르기', disabled: words.length > d.steps, onclick: () => { this.stories[view.id] = [...words, c.word]; this.render(true); } }, c.word + ' · ' + c.count + '회 (' + percent(c.probability) + ')'),
+      h('button', { class: 'choice', 'aria-label': c.word + ' 고르기', disabled: words.length > d.steps, onclick: () => { this.stories[view.id] = [...words, c.word]; this.message = ''; this.render(true); } }, c.word + ' · ' + c.count + '회 (' + percent(c.probability) + ')'),
       h('div', { role: 'img', 'aria-label': c.word + ' ' + c.count + '회', style: 'height:14px;background:#388e9e;width:' + c.probability * 100 + '%' })));
     if (!candidates.length) root.append(h('p', {}, '이 말 뒤의 기록은 없어요.'));
-    root.append(h('button', { class: 'btn', 'aria-label': '문장 다시 잇기', onclick: () => { this.stories[view.id] = [d.start]; this.render(); } }, '문장 다시 잇기'),
+    root.append(h('button', { class: 'btn', 'aria-label': '문장 다시 잇기', onclick: () => { this.stories[view.id] = [d.start]; this.message = ''; this.render(); } }, '문장 다시 잇기'),
       h('p', {}, byWindow ? '탭마다 문장을 이어 보고 답해요.' : '두 글 모음을 각각 이어 보고 답해요.'), h('p', {}, d.question.q));
-    d.question.choices.forEach((text, i) => root.append(h('button', { class: 'choice', 'aria-label': text, 'aria-pressed': this.answer === i ? 'true' : 'false', onclick: () => { this.answer = i; this.render(); } }, text)));
+    d.question.choices.forEach((text, i) => root.append(h('button', { class: 'choice', 'aria-label': text, 'aria-pressed': this.answer === i ? 'true' : 'false', onclick: () => { this.answer = i; this.message = ''; this.render(); } }, text)));
     this.renderSamples(root);
     root.append(h('p', { class: 'muted' }, '많이 나온 말도 사실과 다를 수 있어요.\n믿을 만한 자료로 확인해요.'));
-    if (this.message) root.append(h('div', { class: 'robi-say', role: 'status' }, ...lines(this.message)));
+    showMissionMessage(root, this.message);
     root.append(h('div', { class: 'row end' }, h('button', { class: 'btn', 'aria-label': '힌트', onclick: () => { this.help(); this.render(); } }, '힌트'),
       h('button', { class: 'btn primary', 'aria-label': '생성 결과 확인', onclick: () => {
         this.attempts++;

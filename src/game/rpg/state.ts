@@ -6,6 +6,7 @@ import { addBattle, cleanBattles, type BattleMark } from './battleTally';
 import { advanceDaily, dailyFor, type DailyEvent } from './daily';
 import { RECIPES, type Cost } from '../../data/rpg/recipes';
 import { costReason, craftReason, nextUpgrade } from './craft';
+import { canWear, currentLook, LOOK_SLOTS, type Look } from './look';
 import { practiceFor, todayKey } from './practice';
 import { ITEMS } from '../../data/rpg/items';
 import { DECORATIONS, decorReason, shopOffers } from '../../data/rpg/shop';
@@ -365,8 +366,20 @@ export class GameState {
   }
 
   setLookHat(id: string | null): boolean {
-    if (id !== null && (ITEMS[id]?.kind !== 'cosmetic' || !this.itemQty(id))) return false;
-    this.data.look = id ? { hat: id } : {};
+    return this.setLook({ ...currentLook(this.data), hat: id ?? undefined });
+  }
+
+  setLook(look: Look): boolean {
+    const next: Look = {};
+    for (const slot of LOOK_SLOTS) {
+      const id = look[slot];
+      if (id === undefined) continue;
+      if (!canWear(this.data, slot, id)) return false;
+      next[slot] = id;
+    }
+    // 두 자리가 모두 맞을 때만 처음 입는 선물을 도감과 가방에 더해요.
+    this.data.look = next;
+    for (const id of Object.values(next)) if (id && !this.itemQty(id)) this.addItem(id);
     this.changed();
     return true;
   }

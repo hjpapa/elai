@@ -662,7 +662,7 @@ export interface SaveData {
   };
   minigameTimes?: Record<string, Record<string, number>>;
   practice?: PracticeState;
-  look?: { hat?: string };
+  look?: { hat?: string; outfit?: string };
   upgrades?: Record<string, 1 | 2 | 3>;
   version: 1;
   classificationModel?: ClassificationModel;

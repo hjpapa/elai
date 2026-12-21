@@ -8,6 +8,7 @@ import { checkCriteriaPick, criteriaResults, evaluatePrompt, markMatches, type C
 import { PromptClarify } from './PromptClarify';
 import { PromptCases } from './PromptCases';
 import { PromptDiagnose } from './PromptDiagnose';
+import { markHint, promptRetryHint } from './hints';
 import { renderOutput, renderPromptImage } from './render';
 
 export const SLOT_NAME: Record<PromptSlotId, string> = { role: '누구처럼', task: '무엇을', how: '어떻게', format: '어떤 모양으로' };
@@ -319,8 +320,9 @@ export class PromptMission implements MissionEngine {
   private judge(): void {
     const p = this.pending;
     if (!p) return;
-    if (this.wanted.some((c) => this.self[c.id] === undefined)) {
-      this.renderCheck('조건마다 지켰는지 표시해요.');
+    const hint = markHint(this.wanted, this.self, 'check');
+    if (hint) {
+      this.renderCheck(hint);
       return;
     }
     addTally(this.predicted, markMatches(p.results, p.predicted), p.results.length);
@@ -336,17 +338,20 @@ export class PromptMission implements MissionEngine {
     if (this.clarify && !this.clarify.ready()) return;
     if (this.cards.length) {
       if (!this.criteriaSet) {
-        this.criteriaNote = '먼저 좋은 답의 조건을 골라요.';
+        this.criteriaNote = '먼저 의뢰문에 든 조건을 골라요.\n그다음 ‘조건 확인’을 눌러요.';
         this.renderCriteria();
+        this.criteriaEl.scrollIntoView({ block: 'nearest' });
         return;
       }
       if (this.pending && !this.judged) {
-        this.renderCheck('먼저 이 답을 확인해요.');
+        this.renderCheck(markHint(this.wanted, this.self, 'check') || '확인을 모두 마쳤어요.\n‘판정 비교’를 눌러 봐요.');
+        this.checkEl.scrollIntoView({ block: 'nearest' });
         return;
       }
-      if (this.wanted.some((c) => this.predict[c.id] === undefined)) {
-        this.predictNote = '조건마다 답을 예상해요.';
+      this.predictNote = markHint(this.wanted, this.predict, 'predict');
+      if (this.predictNote) {
         this.renderPredict();
+        this.predictEl.scrollIntoView({ block: 'nearest' });
         return;
       }
     }
@@ -384,7 +389,7 @@ export class PromptMission implements MissionEngine {
     }
     if (o.success && !criteriaMet) {
       this.ctx.sfx('fail');
-      this.feedback.append(h('div', { class: 'robi-say bad', style: 'margin-top:8px' }, ...lines('못 지킨 조건이 있어요.\n그 조건에 맞게 고쳐 부탁해요.')));
+      this.feedback.append(h('div', { class: 'robi-say bad', style: 'margin-top:8px' }, ...lines('×가 붙은 조건을 다시 읽어요.\n그 조건에 맞게 주문서를 고쳐요.')));
     } else if (o.success) {
       this.ctx.sfx('success');
       if (this.attempts === 1 && o.stars === 3) this.firstTryPerfect = true;
@@ -397,7 +402,7 @@ export class PromptMission implements MissionEngine {
         h(
           'div',
           { class: 'robi-say bad', style: 'margin-top:8px' },
-          o.privacy ? '개인정보가 들어가서 부탁할 수 없어요. 주문서를 고쳐요.' : '의뢰의 조건과 달라요.\n주문서를 고쳐 다시 부탁해 봐요.',
+          ...lines(promptRetryHint(this.data, o)),
         ),
       );
     }

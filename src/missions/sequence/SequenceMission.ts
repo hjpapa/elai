@@ -2,6 +2,7 @@ import type { SequenceData } from '../../data/schema';
 import { clear, h, lines, sleep } from '../../ui/dom';
 import { pxImg } from '../../ui/icons';
 import type { MissionContext, MissionEngine, Stars } from '../core/types';
+import { sequenceHint } from './hints';
 
 /** 같은 미션이면 늘 같은 순서로 섞되, 정답 순서와는 다르게 */
 export function shuffled(n: number, seedText: string): number[] {
@@ -100,6 +101,8 @@ export class SequenceMission implements MissionEngine {
     if (this.pool.length === 0) this.poolEl.append(h('p', { class: 'muted' }, '카드를 모두 놓았어요. 확인해 봐요!'));
 
     clear(this.answerEl);
+    const progress = sequenceHint(this.placed, this.locked);
+    if (progress) this.answerEl.append(h('p', { role: 'status' }, ...lines(progress)));
     const slotEl = (k: number) => {
       const v = this.placed[k];
       const mark = marks[k] ?? (this.locked[k] ? 'ok' : null);
@@ -159,10 +162,13 @@ export class SequenceMission implements MissionEngine {
     });
     this.render();
     if (this.fails === 2) this.hint();
+    else this.talk(this.locked.some(Boolean)
+      ? '맞춘 카드는 그대로 있어요.\n빈칸에 들어갈 순서를 생각해 봐요.'
+      : '카드를 다시 모았어요.\n가장 먼저 할 일을 골라요.');
   }
 
   private hint(): void {
     this.hints++;
-    this.talk(`힌트: ${this.data.hint}`, 'hint');
+    this.talk(this.data.hint, 'hint');
   }
 }

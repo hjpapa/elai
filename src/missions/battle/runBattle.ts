@@ -7,13 +7,13 @@ import type { BattleCmd, Block, Mission, MobAction, MobDef } from '../../data/sc
 import { battleMark } from '../../game/rpg/battleTally';
 import { rateBattle } from '../../game/rpg/practice';
 import { app } from '../../game/app';
-import { Battle, CARD_COST, nextClueOnly, programCost, type Forecast, type TickEvent } from '../../game/battle/sim';
+import { Battle, CARD_COST, nextClueOnly, perfectRound, programCost, type Forecast, type TickEvent } from '../../game/battle/sim';
 import type { BattleScene, BattleSceneData } from '../../game/scenes/BattleScene';
 import { currentMusic, playMusic, playSfx } from '../../fx/sfx';
 import { clear, h, lines, sleep } from '../../ui/dom';
 import { icon, pxImg } from '../../ui/icons';
 import { CMD_LABEL, INTENT_LABEL, cmdIcon, intentIcon } from '../../ui/labels';
-import { battleConditions, battleGate, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced, WAVE_TEXT, waveFeedback, wavesRecorded } from './guidance';
+import { battleConditions, battleGate, battleHint, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced, WAVE_TEXT, waveFeedback, wavesRecorded } from './guidance';
 import { cmdKind, ProgramEditor } from '../../ui/programEditor';
 import { playerLook } from '../../ui/portraits';
 import type { MissionResult, Stars } from '../core/types';
@@ -367,8 +367,10 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     renderGrid();
     refreshBars();
     const tip = conditionEditTip(editor.value, mob.dataPattern ? recordedWaves() : undefined);
-    if (tip) talk(tip, 'hint');
-    else if (showingTip) talk(battleIntro());
+    if (tip) {
+      talk(tip, 'hint');
+      editor.revealHintTarget();
+    } else if (showingTip) talk(battleIntro());
     showingTip = !!tip;
   });
 
@@ -389,12 +391,11 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
   }
   hintBtn.addEventListener('click', () => {
     hints++;
-    let hint = opts.hint ?? '공격과 강타가 오면 막아요.\n빈틈을 찾아 공격해요.';
-    if (mob.hiddenPattern) hint = BATTLE_TEXT.sensorHint;
-    if (mob.dataPattern) hint = wavesRecorded(mob, recordedWaves()) ? WAVE_TEXT.hintUse : WAVE_TEXT.hintCollect;
-    if (mob.classifyPattern) hint = BATTLE_TEXT.modelHint;
-    if (mob.forecastPattern) hint = battle.round ? BATTLE_TEXT.forecastNext : BATTLE_TEXT.forecastHint;
-    talk(`힌트: ${hint}`, 'hint');
+    editor?.revealHintTarget();
+    talk(battleHint(mob, {
+      program: program(), intents: battle.displayIntents(), round: battle.round,
+      recorded: recordedWaves(), balanceLocked: battle.balanceLocked, fallback: opts.hint, repeat: repeatUnlocked, conditions,
+    }), 'hint');
   });
 
   renderPalette();
@@ -418,9 +419,8 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
       revealedTicks = 0;
       shownForecast = mob.forecastPattern ? battle.forecast() : null;
       const result = battle.runRound(program());
-      const attacks = result.ticks.filter(t => t.mobAction === 'attack' || t.mobAction === 'smash');
-      if (attacks.length && result.ticks.every(t => !t.taken)) perfectRounds++;
-      for (const tick of attacks) {
+      if (perfectRound(result.ticks)) perfectRounds++;
+      for (const tick of result.ticks) {
         if (tick.guarded) bestGuard = Math.max(bestGuard, ++chain);
         else if (tick.taken) chain = 0;
       }
@@ -483,7 +483,11 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
         talk(fb.text, 'bad');
         await sleep(1400);
       } else if (success) talk(BATTLE_TEXT.goodRule, 'good');
-      else if (mob.dataPattern) talk(wavesRecorded(mob, recordedWaves()) ? WAVE_TEXT.goodReady : WAVE_TEXT.goodCollect, 'good');
+      else if (mob.dataPattern) {
+        const first = program()[0];
+        const ready = first?.t === 'cmd' && first.cmd === 'scan' ? WAVE_TEXT.replaceScan : WAVE_TEXT.goodReady;
+        talk(wavesRecorded(mob, recordedWaves()) ? ready : WAVE_TEXT.goodCollect, 'good');
+      }
       else if (mob.hiddenPattern || mob.classifyPattern || mob.forecastPattern) talk(battleIntro(), 'good');
       else talk('잘했어요! 다음 예고를 보고 또 카드를 놓아요.', 'good');
       busy = false;

@@ -1,8 +1,10 @@
+import { showMissionMessage } from '../core/feedback';
 import type { FactCheckData } from '../../data/schema';
 import { clear, h, lines } from '../../ui/dom';
 import { addTally, emptyTally } from '../core/process';
 import type { MissionContext, MissionEngine } from '../core/types';
 import { evaluateFactCheck, newlyAnswered, NO_SOURCE, type FactCheckAnswer } from './evaluate';
+import { factCheckHint } from './hints';
 
 type Claim = FactCheckData['claims'][number];
 
@@ -30,13 +32,15 @@ export class FactCheckMission implements MissionEngine {
     this.ctx = ctx; this.data = ctx.mission.data; this.render();
   }
 
-  private help(): void {
-    this.hints++;
-    const first = this.data.claims[0];
-    const source = this.data.sources.find(item => item.id === first?.source);
-    this.message = this.attempts >= 3 && source
-      ? `첫 문장의 자료: ${source.title}\n읽고 고칠 말이 있는지 살펴봐요.`
-      : this.data.hint;
+  private help(submitted = false): void {
+    if (!submitted || this.attempts >= 2) this.hints++;
+    this.message = factCheckHint(this.data, this.answers, [...this.readSources], this.compareAnswer, submitted);
+    this.render();
+  }
+
+  private edited(): void {
+    this.message = '';
+    this.render();
   }
 
   /** 자료에 없는 말을 고를 수 있는 미션인지 */
@@ -57,14 +61,14 @@ export class FactCheckMission implements MissionEngine {
       onchange: (event: Event) => {
         const value = (event.target as HTMLSelectElement).value;
         this.answers[claim.id] = { ...answer, choice: value === '' ? -1 : Number(value) };
-        this.render();
+        this.edited();
       },
     }, h('option', { value: '' }, '판단을 골라요'), ...claim.choices.map((text, i) => h('option', { value: String(i) }, text)));
     choice.value = answer.choice < 0 ? '' : String(answer.choice);
     card.append(h('label', { style: 'display:block' }, d.asks ? '이 문장은 자료와 비교하면 어떤가요?' : '문장을 어떻게 할까요?', choice));
     if (answer.choice >= 0 && claim.choices[answer.choice]) card.append(h('p', {}, '선택: ' + claim.choices[answer.choice]));
     const source = h('select', { 'aria-label': '문장 ' + number + ' 근거 자료', style: 'width:100%;min-height:44px',
-      onchange: (event: Event) => { this.answers[claim.id] = { ...answer, source: (event.target as HTMLSelectElement).value }; this.render(); },
+      onchange: (event: Event) => { this.answers[claim.id] = { ...answer, source: (event.target as HTMLSelectElement).value }; this.edited(); },
     }, h('option', { value: '' }, '근거 자료를 골라요'), ...d.sources.map(item => h('option', { value: item.id }, item.title)),
     ...(this.allowsNone ? [h('option', { value: NO_SOURCE, disabled: !d.sources.every(item => this.readSources.has(item.id)) }, '자료에서 찾을 수 없어요')] : []));
     source.value = answer.source;
@@ -88,7 +92,7 @@ export class FactCheckMission implements MissionEngine {
         onclick: () => {
           if (open) this.openSources.delete(source.id);
           else { this.openSources.add(source.id); this.readSources.add(source.id); }
-          this.ctx.sfx('click'); this.render();
+          this.ctx.sfx('click'); this.edited();
         },
       }, source.title, this.readSources.has(source.id) ? ' · 읽었어요' : ' · 열어 보기');
       root.append(h('section', { style: 'margin-bottom:8px' }, button,
@@ -106,16 +110,16 @@ export class FactCheckMission implements MissionEngine {
       }
       if (d.compare) {
         root.append(h('h3', {}, '3. 두 답을 비교해요.'), h('p', {}, d.compare.q));
-        d.compare.choices.forEach((text, i) => root.append(h('button', { class: 'choice', 'aria-label': text, 'aria-pressed': this.compareAnswer === i ? 'true' : 'false', onclick: () => { this.compareAnswer = i; this.render(); } }, text)));
+        d.compare.choices.forEach((text, i) => root.append(h('button', { class: 'choice', 'aria-label': text, 'aria-pressed': this.compareAnswer === i ? 'true' : 'false', onclick: () => { this.compareAnswer = i; this.edited(); } }, text)));
       }
     } else {
       root.append(h('h3', {}, '2. 문장을 판단하고 근거를 골라요.'),
         h('p', {}, '맞는 말은 그대로 두고, 틀린 말만 고쳐요.'));
       d.claims.forEach((claim, index) => root.append(this.claimCard(claim, index + 1)));
     }
-    if (this.message) root.append(h('div', { class: 'robi-say', role: 'status' }, ...lines(this.message)));
+    showMissionMessage(root, this.message);
     root.append(h('div', { class: 'row end' },
-      h('button', { class: 'btn', 'aria-label': '힌트', onclick: () => { this.help(); this.render(); } }, '힌트'),
+      h('button', { class: 'btn', 'aria-label': '힌트', onclick: () => this.help() }, '힌트'),
       h('button', { class: 'btn primary', 'aria-label': '근거와 문장 확인', onclick: () => this.verify() }, '근거와 문장 확인')));
     if (focus) [...root.querySelectorAll<HTMLElement>('[aria-label]')].find(el => el.getAttribute('aria-label') === focus)?.focus();
   }
@@ -134,10 +138,6 @@ export class FactCheckMission implements MissionEngine {
       return;
     }
     this.ctx.sfx('fail');
-    this.message = this.data.asks
-      ? '자료를 모두 열어 문장의 근거를 봐요.\n비교 질문의 답도 다시 살펴봐요.'
-      : '자료를 열어 문장의 근거를 봐요.\n맞는 말은 그대로 두어도 돼요.';
-    if (this.attempts >= 2) this.help();
-    this.render();
+    this.help(true);
   }
 }

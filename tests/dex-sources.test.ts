@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { CHAPTERS, getMission } from '../src/data/chapters';
 import { MAPS } from '../src/data/maps';
-import { ITEMS } from '../src/data/rpg/items';
+import { ITEMS, WARDROBE_GIFTS } from '../src/data/rpg/items';
 import { MOBS } from '../src/data/rpg/mobs';
 import { PRACTICE_MATERIALS, RARE_MATERIAL } from '../src/data/rpg/loot';
 import { RECIPES } from '../src/data/rpg/recipes';
@@ -9,6 +9,7 @@ import { GOODS } from '../src/data/rpg/shop';
 
 it('모든 도감 항목에 게임 안에서 만나는 경로가 있어요', () => {
   const items = new Set<string>(GOODS.map(g => g.id));
+  for (const id of WARDROBE_GIFTS) items.add(id);
   for (const material of Object.values(PRACTICE_MATERIALS)) items.add(material);
   items.add(RARE_MATERIAL);
   for (const r of RECIPES) if (r.group !== 'decor') items.add(r.id);

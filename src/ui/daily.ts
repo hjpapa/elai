@@ -4,9 +4,14 @@ import { playSfx } from '../fx/sfx';
 import { app } from '../game/app';
 import { challenge } from '../game/rpg/daily';
 import type { StateEvent } from '../game/rpg/state';
-import { h } from './dom';
+import { h, lines } from './dom';
 import { icon } from './icons';
 import './daily.css';
+
+const BATTLE_TIPS: Partial<Record<string, string>> = {
+  guards: '한 대결에서 공격과 강타를\n놓치지 않고 세 번 막아요.',
+  perfect: '한 번 실행할 때 날아오는\n공격과 강타를 다 막아요.',
+};
 
 export function notifyDaily(e: Extract<StateEvent, { type: 'challenge' }>): void {
   const summary = e.ids.length === 1 ? challenge(e.ids[0]).text : e.ids.length + '개를 마쳤어요.';
@@ -35,8 +40,10 @@ export function openDaily(): void {
     ...d.picks.map(id => {
       const { text, goal } = challenge(id);
       const done = d.done.includes(id), n = d.progress[id] ?? 0;
+      const tip = BATTLE_TIPS[id];
       return h('article', { class: done ? 'done' : '' },
         h('strong', {}, text), h('span', {}, done ? '★ 완료' : n + '/' + goal),
+        !done && tip ? h('small', { style: { gridColumn: '1 / -1' } }, ...lines(tip)) : null,
         h('progress', { max: goal, value: n, 'aria-label': text }));
     }),
     h('p', {}, '보상 · 별가루 ' + CHALLENGE_COINS + '개와 재료 1개'),

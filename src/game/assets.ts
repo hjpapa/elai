@@ -379,6 +379,22 @@ export const ASSETS: AssetSpec[] = [
   prop(24, 32)('prop-robi-statue', '받침대 위의 로비 동상', 0xb8bccc),
   prop(24, 32)('prop-challenge-board', '마을 광장의 오늘의 도전 게시판', 0xba8940),
 
+  // ── 가방의 꾸미기 모자와 옷 ──
+  icon('icon-item-bunny-band', '토끼 머리띠', 0xf5b1b0),
+  overlay('equip-hat-bunny', '토끼 머리띠 착용 모습', 0xf5b1b0),
+  icon('icon-item-outfit-sun', '햇살 후드', 0xe7b64f),
+  icon('icon-item-outfit-sprout', '새싹 멜빵옷', 0x8dc567),
+  icon('icon-item-outfit-berry', '딸기 망토', 0xed7463),
+  icon('icon-item-outfit-sea', '바다 줄무늬 옷', 0x82cce0),
+  icon('icon-item-outfit-star', '별빛 외투', 0x7962ab),
+  icon('icon-item-outfit-rainbow', '무지개 재킷', 0x49b5b1),
+  overlay('equip-outfit-sun', '햇살 후드 착용 모습', 0xe7b64f),
+  overlay('equip-outfit-sprout', '새싹 멜빵옷 착용 모습', 0x8dc567),
+  overlay('equip-outfit-berry', '딸기 망토 착용 모습', 0xed7463),
+  overlay('equip-outfit-sea', '바다 줄무늬 옷 착용 모습', 0x82cce0),
+  overlay('equip-outfit-star', '별빛 외투 착용 모습', 0x7962ab),
+  overlay('equip-outfit-rainbow', '무지개 재킷 착용 모습', 0x49b5b1),
+
   // ── 효과(가로 프레임) ──
   fx(16, 16, 3)('fx-hit', '맞음 반짝', 0xffffff),
   fx(24, 24, 3)('fx-guard', '막기 방패 빛', 0x7fc8f8),

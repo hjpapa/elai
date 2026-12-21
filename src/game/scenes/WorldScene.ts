@@ -1,5 +1,5 @@
 import { showEnding } from '../../ui/ending';
-import { visibleHat } from '../rpg/look';
+import { playerOverlays } from '../rpg/look';
 import { openDaily, notifyDaily } from '../../ui/daily';
 import { openCraft } from '../../ui/craft';
 import { openShop } from '../../ui/shop';
@@ -248,7 +248,7 @@ export class WorldScene extends Phaser.Scene {
 
     let at = data.at ?? (s.data.location.map === mapId ? { x: s.data.location.x, y: s.data.location.y } : this.def.spawn);
     if (!this.passable(at.x, at.y)) at = this.def.spawn;
-    this.player = new Actor(this, 'char-player', at.x, at.y, this.playerOverlays(), 'char', this.h(at.x, at.y));
+    this.player = new Actor(this, 'char-player', at.x, at.y, playerOverlays(app.state.data), 'char', this.h(at.x, at.y));
     s.setLocation(mapId, at.x, at.y);
 
     const cam = this.cameras.main;
@@ -515,15 +515,6 @@ export class WorldScene extends Phaser.Scene {
     return v;
   }
 
-  private playerOverlays(): string[] {
-    const d = app.state.data;
-    return (['hat', 'tool'] as const).flatMap((slot) => {
-      const id = d.equipment[slot];
-      const o = slot === 'hat' ? visibleHat(d) : id ? ITEMS[id]?.overlay : undefined;
-      return o ? [o] : [];
-    });
-  }
-
   private robiOverlays(): string[] {
     return app.state.data.robiParts.flatMap((id) => {
       const o = ROBI_PARTS[id]?.overlay;
@@ -553,7 +544,7 @@ export class WorldScene extends Phaser.Scene {
         v.actor.sync();
       }
     }
-    this.player.setOverlays(this.playerOverlays());
+    this.player.setOverlays(playerOverlays(app.state.data));
     const joined = s.missionDone('ch0-m3');
     if (joined && !this.robi) {
       const t = this.player.tile;
