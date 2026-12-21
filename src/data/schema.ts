@@ -640,6 +640,17 @@ export interface PracticeState {
   buffs?: { basket?: boolean; clover?: boolean };
 }
 
+/** 몹별 전투 횟수. 연습 대결은 세지 않아요. */
+export interface BattleTally {
+  won: number;
+  /** 쓰러졌거나 정해진 판 안에 이기지 못한 횟수 */
+  lost: number;
+  /** 한 판 이상 실행한 뒤 물러난 횟수 */
+  fled: number;
+  /** 마지막으로 이긴 뒤 연달아 이기지 못한 횟수(졌거나 물러남). 이기면 0이에요. */
+  row: number;
+}
+
 export interface SaveData {
   daily?: {
     day: string;
@@ -680,6 +691,8 @@ export interface SaveData {
   minigames?: Record<string, Record<string, number>>;
   /** 미션별 생각 과정 기록(처음 끝낸 판, 교사 페이지가 읽어요) */
   process?: Record<string, ProcessRecord>;
+  /** 몹별 전투 횟수(교사 페이지가 읽어요) */
+  battles?: Record<string, BattleTally>;
   updatedAt: string;
 }
 

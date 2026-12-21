@@ -2,6 +2,7 @@ import { MAZE_ROUNDS } from '../../data/minigames/maze';
 import { decodeMaze, encodeMaze } from '../../minigames/maze/mazeCode';
 import { getMission, getPart, requiredMissions } from '../../data/chapters';
 import { newCollectionTitles } from './collection';
+import { addBattle, cleanBattles, type BattleMark } from './battleTally';
 import { advanceDaily, dailyFor, type DailyEvent } from './daily';
 import { RECIPES, type Cost } from '../../data/rpg/recipes';
 import { costReason, craftReason, nextUpgrade } from './craft';
@@ -97,6 +98,7 @@ export class GameState {
     data.mazeWorks = cleanMazeWorks(data.mazeWorks);
     data.minigames = cleanMinigames(data.minigames);
     data.process = cleanProcess(data.process);
+    data.battles = cleanBattles(data.battles);
     const saved = data.observations ?? {};
     data.observations = {};
     for (const [id, rows] of Object.entries(saved)) {
@@ -142,6 +144,14 @@ export class GameState {
     const merged = this.cleanObservations([...before, ...rows]);
     if (merged.length === before.length) return;
     all[mobId] = merged;
+    this.changed();
+  }
+
+  /** 전투 한 번을 몹별로 세요(연습 대결은 부르지 않아요). */
+  recordBattle(mobId: string, mark: BattleMark): void {
+    if (!MOBS[mobId]) return;
+    const all = (this.data.battles ??= {});
+    all[mobId] = addBattle(all[mobId], mark);
     this.changed();
   }
 

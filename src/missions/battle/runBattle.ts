@@ -4,6 +4,7 @@ import { MOBS } from '../../data/rpg/mobs';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
 import { MAPS } from '../../data/maps';
 import type { BattleCmd, Block, Mission, MobAction, MobDef } from '../../data/schema';
+import { battleMark } from '../../game/rpg/battleTally';
 import { rateBattle } from '../../game/rpg/practice';
 import { app } from '../../game/app';
 import { Battle, CARD_COST, nextClueOnly, programCost, type Forecast, type TickEvent } from '../../game/battle/sim';
@@ -510,6 +511,8 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     if (outcome === 'win' || outcome === 'flee') s.setHp(battle.playerHp);
     else s.fullHeal();
     if (outcome === 'win') s.addDexMob(mobId);
+    const mark = battleMark(outcome, battle.round);
+    if (mark) s.recordBattle(mobId, mark);
   }
   s.progressDaily({
     kind: 'battle', guards: bestGuard, perfect: perfectRounds,

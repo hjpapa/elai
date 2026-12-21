@@ -9,6 +9,7 @@ import { friendlyError, getSupabase } from '../services/supabase';
 import { append, clear, h } from '../ui/dom';
 import type { ProcessRecord } from '../data/schema';
 import { RECENT_MINUTES, activityLine, agoText, classActivity, savedRecently } from './activity';
+import { battleRows, battleTable, stuckLine } from './battles';
 import { lessonCard } from './lessons';
 import { MINIGAME_CSV_HEADER, minigameCsvCells, minigameTable } from './minigames';
 import { processCsvCells, progressCell, recordsProcess, type ProgressCell } from './process';
@@ -32,6 +33,7 @@ interface SaveRow {
   location?: { map?: string } | null;
   minigames?: unknown;
   process?: unknown;
+  battles?: unknown;
 }
 
 /** 학급 화면의 학생·진도·저장. 새로 고칠 때마다 통째로 다시 읽어요. */
@@ -73,7 +75,7 @@ async function loadRoster(classId: string): Promise<{ roster: Roster; error: unk
   const [{ data: prog, error: progressError }, { data: saves, error: saveError }] = ids.length
     ? await Promise.all([
         sb!.from('elai_progress').select('student_id,mission_id,stars,attempts,hints_used,completed_at').in('student_id', ids),
-        sb!.from('elai_saves').select('student_id,updated_at,level:data->level,location:data->location,minigames:data->minigames,process:data->process').in('student_id', ids),
+        sb!.from('elai_saves').select('student_id,updated_at,level:data->level,location:data->location,minigames:data->minigames,process:data->process,battles:data->battles').in('student_id', ids),
       ])
     : [{ data: [], error: null }, { data: [], error: null }];
   const progress = new Map<string, ProgressCell>();
@@ -236,7 +238,7 @@ async function renderClass(c: ClassRow): Promise<void> {
         return;
       }
       c.unlocked_chapters = sorted();
-      drawTable();
+      drawStudents();
     });
     return h('label', { class: 'chip' }, box, ` ${ch.index}장 ${ch.title}${ch.status === 'planned' ? '(준비 중)' : ''}`);
   });
@@ -259,6 +261,8 @@ async function renderClass(c: ClassRow): Promise<void> {
 
   // 진도 표(과정 기록: 별, 시도, 힌트): 한 번에 한 장만 보여 줘요. CSV는 모든 미션이에요.
   const doneBy = (sid: string) => (mid: string) => !!roster.progress.get(`${sid}/${mid}`)?.completed_at;
+  /** 학생이 지금 하고 있는 장(게임의 목표 안내와 같은 규칙) */
+  const nowOf = (sid: string) => currentChapter(sorted(), doneBy(sid), hereOf(sid));
   const resetButton = (st: { id: string; nickname: string }) =>
     h('button', {
       class: 'btn small',
@@ -277,11 +281,9 @@ async function renderClass(c: ClassRow): Promise<void> {
   function drawTable(): void {
     const { students, saveOf, processOf, progress, loadedAt } = roster;
     if (!students.length) return;
-    // 학생마다 지금 하고 있는 장(게임의 목표 안내와 같은 규칙)
-    const list = sorted();
-    const nowOf = new Map(students.map((st) => [st.id, currentChapter(list, doneBy(st.id), hereOf(st.id))]));
+    const nowBy = new Map(students.map((st) => [st.id, nowOf(st.id)]));
     const count = new Map<string, number>();
-    for (const ch of nowOf.values()) count.set(ch.id, (count.get(ch.id) ?? 0) + 1);
+    for (const ch of nowBy.values()) count.set(ch.id, (count.get(ch.id) ?? 0) + 1);
     // 처음에는 가장 많은 학생이 하고 있는 장(같으면 앞 장)
     const busiest = CHAPTERS.reduce((best, ch) => ((count.get(ch.id) ?? 0) > (count.get(best.id) ?? 0) ? ch : best), CHAPTERS[0]);
     const selected = CHAPTERS.find((ch) => ch.id === shown) ?? busiest;
@@ -306,7 +308,7 @@ async function renderClass(c: ClassRow): Promise<void> {
     const tbody = h('tbody');
     for (const st of students) {
       const cells = cols.map((m) => progressCell(progress.get(`${st.id}/${m.mission.id}`), processOf.get(st.id)?.[m.mission.id]));
-      const now = nowOf.get(st.id)!;
+      const now = nowBy.get(st.id)!;
       tbody.append(
         h('tr', {}, h('td', {}, st.nickname), h('td', {}, String(saveOf.get(st.id)?.level ?? 1)), h('td', { title: now.title }, `${now.index}장`), savedCell(saveOf.get(st.id)?.updated_at, loadedAt), h('td', {}, String(totalOf(st.id))), ...cells, h('td', {}, resetButton(st))),
       );
@@ -345,12 +347,21 @@ async function renderClass(c: ClassRow): Promise<void> {
     },
   }, 'CSV 내려받기');
 
-  // 학생 수·접속 현황·진도 표와 놀이 표는 새로 고칠 때마다 제자리에서 다시 그려요.
+  // 학생 수·접속 현황·진도 표와 전투·놀이 표는 새로 고칠 때마다 제자리에서 다시 그려요.
   const countTitle = h('h2', { style: 'margin:0;flex:1' });
   const activity = h('p', { class: 't-activity', role: 'status' });
   const loadNote = h('div', { class: 't-msg' });
   const empty = h('p', { class: 'muted' }, '아직 들어온 학생이 없어요.');
   const autoBox = h('input', { type: 'checkbox', checked: true }) as HTMLInputElement;
+  const battleWrap = h('div', { class: 't-table-wrap' });
+  const battleCard = h(
+    'div',
+    { class: 't-card' },
+    h('h2', {}, '전투에서 막힌 곳'),
+    battleWrap,
+    h('p', { class: 't-legend' }, '연달아 이기지 못한 학생 = 이기지 못하고 두 번 이상 연달아 지거나 물러난 학생이에요. 주황색은 지금 그 장을 하고 있어서 먼저 살펴볼 학생이고, 흐린 글씨는 다른 장을 하고 있는 학생이에요. 이름에 마우스를 올리면 이긴 횟수와 진 횟수가 보여요.'),
+    h('p', { class: 't-legend' }, '여러 번 도전해 이긴 학생의 숫자는 이기지 못했던 횟수예요. 연습 대결과 한 판도 실행하지 않고 물러난 것은 세지 않아요. 도와주는 방법은 맨 위 사용 안내의 ‘자주 생기는 일’에 있어요.'),
+  );
   const gameWrap = h('div', { class: 't-table-wrap' });
   const gameCard = h(
     'div',
@@ -362,12 +373,16 @@ async function renderClass(c: ClassRow): Promise<void> {
   function drawStudents(): void {
     const { students, saveOf, loadedAt } = roster;
     const has = students.length > 0;
+    const battles = battleRows(students, (id) => saveOf.get(id)?.battles, (id) => nowOf(id).id);
     countTitle.textContent = `학생 ${students.length}명`;
-    activity.textContent = has ? `${activityLine(classActivity(students, (id) => saveOf.get(id)?.updated_at, loadedAt))} · ${clockText(loadedAt)} 기준` : '';
-    activity.hidden = tabs.hidden = tableWrap.hidden = gameCard.hidden = !has;
+    activity.textContent = has ? [activityLine(classActivity(students, (id) => saveOf.get(id)?.updated_at, loadedAt)), stuckLine(battles), `${clockText(loadedAt)} 기준`].filter(Boolean).join(' · ') : '';
+    activity.hidden = tabs.hidden = tableWrap.hidden = battleCard.hidden = gameCard.hidden = !has;
     empty.hidden = has;
     drawTable();
     if (!has) return;
+    const battleLeft = battleWrap.scrollLeft;
+    battleWrap.replaceChildren(battles.length ? battleTable(battles) : h('p', { class: 't-none' }, '아직 이기지 못한 기록이 없어요. 이 표가 생긴 뒤의 전투부터 세요.'));
+    battleWrap.scrollLeft = battleLeft;
     const { scrollLeft, scrollTop } = gameWrap;
     gameWrap.replaceChildren(minigameTable(students, (id) => saveOf.get(id)?.minigames));
     gameWrap.scrollLeft = scrollLeft;
@@ -420,6 +435,7 @@ async function renderClass(c: ClassRow): Promise<void> {
       h('p', { class: 't-legend' }, '1~3장 코딩 미션: 첫 실행 = 처음 실행한 프로그램의 결과 · 먼저 실행 / 실행 전 고침 = 고장 난 프로그램을 고치기 전에 실행해 봤는지(디버깅 미션) · 한 단계씩 = 그 단추로 실행한 횟수.'),
       h('p', { class: 't-legend' }, '7·8장 일부 미션: 예상·판단 = 부탁 전 예상과 답을 보고 한 판단이 젠의 판정과 같은 조건 수(부탁마다 더해요) · 원인 N번 만에 = 문제 칸을 찾기까지 시도 · 첫 확인 = 문장마다 처음 낸 판단과 근거가 맞은 수 · 질문·곁가지·개인정보 = 되묻기에서 물은 질문 수, 그중 곁가지 질문, 고른 개인정보 질문(의뢰인이 답하지 않아요).'),
     ),
+    battleCard,
     gameCard,
     lessonCard(guideChapter),
   );

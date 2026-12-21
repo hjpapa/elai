@@ -274,3 +274,25 @@ table.t-table {
 .t-table .t-ago.never {
   color: var(--orange);
 }
+/* 전투에서 막힌 곳: 별명이 많으면 칸 안에서 줄을 바꿔요. */
+.t-table .t-names {
+  min-width: 180px;
+  text-align: left;
+  white-space: normal;
+}
+.t-names span {
+  display: inline-block;
+  margin-right: 12px;
+  white-space: nowrap;
+}
+.t-names .now {
+  color: var(--orange);
+  font-weight: 700;
+}
+.t-names .past {
+  color: var(--muted);
+}
+.t-none {
+  margin: 0;
+  padding: 10px 12px;
+}
