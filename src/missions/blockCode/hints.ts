@@ -37,7 +37,7 @@ export function blockFailureHint(
   }
   if (program.some(b => b.t === 'repeat')) {
     if (data.palette.includes('wait')) return '깃발에 닿기 전에 멈췄어요.\n쉰 횟수도 함께 세었나요?';
-    if (data.palette.includes('turnRight')) return '깃발에 닿기 전에 멈췄어요.\n돌기도 한 걸음으로 세었나요?';
+    if (data.palette.includes('turnRight')) return '깃발에 닿기 전에 멈췄어요.\n돌기도 한 번으로 세었나요?';
     return '깃발까지 몇 칸 남았나요?\n한 묶음의 걸음 수를 세어 봐요.';
   }
   if (data.maxBlocks && countBlocks(program) >= data.maxBlocks) {

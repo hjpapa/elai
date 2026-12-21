@@ -26,7 +26,8 @@ export function trainingHint(data: TrainData, state: TrainingState): string {
         : '긴 막대일수록 더 잘 맞혔어요.\n무엇을 바꿨는지 다시 살펴봐요.';
     }
     if (!remaining.some(trial => trial.id === trialId)) {
-      return `위쪽 ${josa(remaining[0].label, '을', '를')} 눌러요.\n다시 학습하고 시험해요.`;
+      const { label } = remaining[0];
+      return `‘${label}’${josa(label, '을', '를').slice(label.length)} 눌러요.\n다시 학습하고 시험해요.`;
     }
   } else if (report?.success) {
     return '새 예시를 잘 구별했어요!\n‘학습 결과 저장’을 눌러요.';

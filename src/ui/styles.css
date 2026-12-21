@@ -1056,7 +1056,8 @@ h3 {
   width: fit-content;
   max-width: 100%;
 }
-.block .x {
+.block .x,
+.container > .head .x {
   margin-left: 6px;
   background: rgba(0, 0, 0, 0.3);
   border: none;
@@ -1225,6 +1226,11 @@ h3 {
   border: 3px solid var(--line);
   border-radius: 10px;
   cursor: pointer;
+}
+/* 고른 답이 눈에도 보이게 해요(확인하기 전이라 맞고 틀림은 알려 주지 않아요). */
+.choice[aria-pressed='true'] {
+  background: #38496c;
+  border-color: var(--accent);
 }
 .choice.ok {
   background: #2f6b3f;

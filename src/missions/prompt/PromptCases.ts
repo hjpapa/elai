@@ -30,7 +30,7 @@ export class PromptCases implements MissionEngine {
     const outcome = this.results[c.id];
     const box = h('section', { class: 'zen-out' }, h('b', {}, c.label + ' · 젠의 답'));
     if (!outcome) return box;
-    box.append(renderOutput(outcome), h('p', { role: 'status' }, outcome.success ? '○ 의뢰에 맞아요.' : '× 의뢰문과 칩을 비교해요.'));
+    box.append(renderOutput(outcome), h('p', { role: 'status' }, outcome.success ? '○ 의뢰에 맞아요.' : '× 의뢰문과 고른 말을 견주어요.'));
     // 다른 주문서 화면처럼 어느 칸의 설명인지 칸 이름을 붙여요.
     if (outcome.issues.length) box.append(h('ul', { class: 'issues' }, ...outcome.issues.map(issue => h('li', {},
       h('b', {}, this.data.slots.find(slot => slot.id === issue.slot)?.label ?? ''), ...lines(issue.text)))));

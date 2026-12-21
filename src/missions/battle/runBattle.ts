@@ -3,7 +3,7 @@ import { ITEMS } from '../../data/rpg/items';
 import { MOBS } from '../../data/rpg/mobs';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
 import { MAPS } from '../../data/maps';
-import type { BattleCmd, Block, Mission, MobAction, MobDef } from '../../data/schema';
+import type { BattleCmd, Block, Mission, MobAction } from '../../data/schema';
 import { battleMark } from '../../game/rpg/battleTally';
 import { rateBattle } from '../../game/rpg/practice';
 import { app } from '../../game/app';
@@ -13,7 +13,7 @@ import { currentMusic, playMusic, playSfx } from '../../fx/sfx';
 import { clear, h, lines, sleep } from '../../ui/dom';
 import { icon, pxImg } from '../../ui/icons';
 import { CMD_LABEL, INTENT_LABEL, cmdIcon, intentIcon } from '../../ui/labels';
-import { battleConditions, battleGate, battleHint, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced, WAVE_TEXT, waveFeedback, wavesRecorded } from './guidance';
+import { battleConditions, battleGate, battleHint, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced, roundFeedback, steady, WAVE_TEXT, waveFeedback, wavesRecorded } from './guidance';
 import { cmdKind, ProgramEditor } from '../../ui/programEditor';
 import { playerLook } from '../../ui/portraits';
 import type { MissionResult, Stars } from '../core/types';
@@ -41,23 +41,6 @@ export interface BattleReport {
 
 const CARDS: BattleCmd[] = ['attack', 'guard', 'heal', 'wait'];
 const TICK_MS = 260;
-
-function feedbackFor(mob: MobDef, ticks: TickEvent[], repeatUnlocked: boolean): { index: number; text: string } | null {
-  for (const t of ticks) {
-    if (t.balanceLocked && t.card === 'attack') return { index: t.tick, text: '자료의 치우침을 먼저 고쳐요.\n골렘의 보호막이 약해져요.' };
-    // 놓은 카드가 에너지 때문에 쉬기로 바뀌었으면, 그 차례에 다쳤더라도 카드 탓이 아니라 에너지 탓이라고 알려 줘요.
-    if (t.wanted) return { index: t.tick, text: '에너지가 모자라서 카드가 쉬기로 바뀌었어요.' + (repeatUnlocked ? '\n반복 안의 카드는 에너지를 한 번만 써요.' : '') };
-    if (t.classification?.actual === 'friend' && t.card === 'attack') return { index: t.tick, text: '친구를 공격해서 정화가 되돌아갔어요.\n내 모델이 친구라면 기다려요.' };
-    if (t.classification?.actual === 'playful' && t.card !== 'attack') return { index: t.tick, text: '장난꾸러기를 두면 장난기가 자라요.\n내 모델이 장난꾸러기라면 공격해요.' };
-    if (t.taken > 0 && mob.hiddenPattern) return { index: t.tick, text: BATTLE_TEXT.sensorHint };
-    if (t.taken > 0 && mob.forecastPattern) return { index: t.tick, text: BATTLE_TEXT.forecastMiss };
-    if (t.taken > 0 && t.mobAction === 'smash') return { index: t.tick, text: '강타를 막지 못했어요!\n강타 예고 칸에는 막기를 놓아요.' };
-    if (t.taken > 0) return { index: t.tick, text: '공격 예고 칸에 막기를 놓으면\n다치지 않아요.' };
-  }
-  const blocked = ticks.find(t => t.blocked);
-  if (blocked) return { index: blocked.tick, text: '몹이 막을 때는 공격이 통하지 않아요.\n그때는 쉬거나 회복해요.' };
-  return null;
-}
 
 /** 전투 한 판: Battle 장면(연출) + DOM 전투 화면(카드 놓기). 끝나면 결과를 돌려줘요. */
 export async function runBattle(mobId: string, opts: BattleOptions = {}): Promise<BattleReport> {
@@ -132,6 +115,9 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     say.className = `robi-say ${mood}`;
     clear(say);
     say.append(pxImg(icon('char-robi', 0), 36), h('div', {}, ...lines(text)));
+    // 휴대폰에서는 전투 판이 안에서 움직여요. 실행 뒤에 해 주는 말이 아래로 잘리지 않게 해요.
+    const over = say.getBoundingClientRect().bottom - bottom.getBoundingClientRect().bottom + 10;
+    if (mood && over > 0) bottom.scrollTop += over;
   };
   const setBar = (bar: HTMLElement, v: number, max: number, label: string) => {
     (bar.firstChild as HTMLElement).style.width = `${Math.max(0, v / max) * 100}%`;
@@ -395,6 +381,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
     talk(battleHint(mob, {
       program: program(), intents: battle.displayIntents(), round: battle.round,
       recorded: recordedWaves(), balanceLocked: battle.balanceLocked, fallback: opts.hint, repeat: repeatUnlocked, conditions,
+      preview: battle.preview(program()),
     }), 'hint');
   });
 
@@ -475,7 +462,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
         return;
       }
       const success = defendedAndAdvanced(result.ticks);
-      const fb = success ? null : (mob.dataPattern ? waveFeedback(result.ticks, recordedWaves()) : null) ?? feedbackFor(mob, result.ticks, repeatUnlocked);
+      const fb = success ? null : (mob.dataPattern ? waveFeedback(result.ticks, recordedWaves()) : null) ?? roundFeedback(mob, result.ticks, repeatUnlocked);
       if (fb) {
         const glasses = s.helpers.debugGlasses;
         if (glasses && editor) editor.highlight(result.ticks[fb.index]?.path ?? null, 'err');
@@ -483,6 +470,7 @@ export async function runBattle(mobId: string, opts: BattleOptions = {}): Promis
         talk(fb.text, 'bad');
         await sleep(1400);
       } else if (success) talk(BATTLE_TEXT.goodRule, 'good');
+      else if (!mob.classifyPattern && steady(result.ticks)) talk(BATTLE_TEXT.noAttack, 'good');
       else if (mob.dataPattern) {
         const first = program()[0];
         const ready = first?.t === 'cmd' && first.cmd === 'scan' ? WAVE_TEXT.replaceScan : WAVE_TEXT.goodReady;

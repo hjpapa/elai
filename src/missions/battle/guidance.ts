@@ -1,10 +1,10 @@
 import { allMissions } from '../../data/chapters';
 import { NPCS } from '../../data/npcs';
 import { ROBI_PARTS } from '../../data/rpg/robiParts';
-import type { Block, Cond, MobAction, MobDef, RobiPartDef, SaveData } from '../../data/schema';
+import type { BattleCmd, Block, Cond, MobAction, MobDef, RobiPartDef, SaveData } from '../../data/schema';
 import type { TickEvent } from '../../game/battle/sim';
 import { josa } from '../../ui/dom';
-import { INTENT_LABEL } from '../../ui/labels';
+import { COND_LABEL, INTENT_LABEL } from '../../ui/labels';
 import { hasIf } from '../core/interpreter';
 
 /** 센서는 이 몹이 실제로 하는 행동만 물어요. 강타만 있는 몹에게는 같은 뜻의 공격을 빼요. */
@@ -37,7 +37,10 @@ export const BATTLE_TEXT = {
   forecastNext: '강타 위험이 있다면 막아요.\n아니면 공격해요. 12번 반복해요.',
   forecastMiss: '예측은 틀릴 수 있어요.\n기록의 강타 위험을 보고 막아요.',
   goodRule: '공격을 모두 막았어요!\n내 공격도 통했어요.',
+  noAttack: '이번엔 공격이 오지 않았어요.\n내 공격은 잘 통했어요!',
   emptyBranch: '빈칸에서는 차례가 멈춰요.\n두 갈래에 카드를 놓아요.',
+  ready: '카드를 알맞게 놓았어요!\n이제 ▶ 실행을 눌러 봐요.',
+  recordReady: '이제 ▶ 실행을 눌러요.\n다음 판에 ‘만약’을 써 봐요.',
 } as const;
 
 /**
@@ -65,13 +68,27 @@ interface HintContext {
   repeat: boolean;
   conditions: readonly Cond[];
   fallback?: string;
+  /** 지금 카드로 미리 돌려 본 차례. 행동을 숨기는 몹은 모두 null이에요. */
+  preview?: readonly (TickEvent | null)[];
 }
+
+/** 그 카드 한 장만 놓았는지 */
+const only = (blocks: readonly Block[], cmd: BattleCmd): boolean =>
+  blocks.length === 1 && blocks[0].t === 'cmd' && blocks[0].cmd === cmd;
+
+/** 놓은 카드가 채우는 차례 수. ‘만약’은 어느 갈래로 가도 한 차례로 세요. */
+const turnsOf = (blocks: readonly Block[]): number =>
+  blocks.reduce((n, b) => n + (b.t === 'repeat' ? b.times * turnsOf(b.body) : 1), 0);
 
 /** ‘힌트’를 누른 순간의 카드와 화면에 공개된 예고만 사용해요. */
 export function battleHint(mob: MobDef, ctx: HintContext): string {
   const { program, intents, recorded, round, fallback } = ctx;
   const turns = intents.length;
   const first = program[0];
+  // 반복 앞에 다른 카드를 놓았을 수도 있어요. 반복이 여럿이면 ‘만약’이 든 것을 봐요.
+  const loops = program.filter((b): b is Extract<Block, { t: 'repeat' }> => b.t === 'repeat');
+  const loop = loops.find(b => hasIf(b.body)) ?? loops[0];
+  const planned = turnsOf(program);
   if (ctx.balanceLocked) return '‘성의 초상화’에서 자료를 고쳐요.\n골렘의 보호막이 약해져요.';
   if (!ctx.repeat && (mob.hiddenPattern || mob.dataPattern || mob.classifyPattern || mob.forecastPattern)) {
     return partGateText(ROBI_PARTS.memoryChip);
@@ -79,26 +96,22 @@ export function battleHint(mob: MobDef, ctx: HintContext): string {
   if (mob.dataPattern && !wavesRecorded(mob, recorded)) {
     if (first?.t !== 'cmd' || first.cmd !== 'scan') return WAVE_TEXT.hintCollect;
     const rest = program[1];
-    if (rest?.t === 'repeat' && rest.times >= turns - 1 && rest.body.length === 1
-      && rest.body[0].t === 'cmd' && rest.body[0].cmd === 'guard') {
-      return '이제 실행을 눌러요.\n다음 판에 ‘만약’을 써 봐요.';
-    }
+    if (rest?.t === 'repeat' && rest.times >= turns - 1 && only(rest.body, 'guard')) return BATTLE_TEXT.recordReady;
     return `살펴보기 뒤에 반복을 놓아요.\n막기 한 장을 넣고 ${turns - 1}번으로 맞춰요.`;
   }
-  if (mob.forecastPattern && !round) return BATTLE_TEXT.forecastHint;
+  if (mob.forecastPattern && !round) {
+    return loop && planned >= turns && only(loop.body, 'guard') ? BATTLE_TEXT.recordReady : BATTLE_TEXT.forecastHint;
+  }
   if (mob.dataPattern || mob.hiddenPattern || mob.forecastPattern || mob.classifyPattern) {
     const model = !!mob.classifyPattern;
-    const condition = model ? '내 모델이 장난꾸러기라면' : mob.forecastPattern ? '기록에 강타 위험이 있다면' : '몹이 강타한다면';
+    const rule: Cond = model ? 'modelPlayful' : mob.forecastPattern ? 'forecastRisk' : 'enemySmash';
+    const condition = COND_LABEL[rule];
     const yes = model ? '공격' : '막기', no = model ? '쉬기' : '공격';
     if (mob.dataPattern && first?.t === 'cmd' && first.cmd === 'scan') return WAVE_TEXT.replaceScan;
-    if (first?.t !== 'repeat') {
-      return `반복의 +를 눌러 ${turns}번으로 맞춰요.\n그 안에 ‘만약’을 넣어요.`;
-    }
-    if (first.body.length === 1 && first.body[0].t === 'cmd' && first.body[0].cmd === 'guard') {
-      return '막기 옆 ×를 눌러 지워요.\n반복 안에 ‘만약’을 넣어요.';
-    }
-    if (!hasIf(first.body)) return `반복 안에 ‘만약’을 넣어요.\n‘${condition}’을 골라요.`;
-    const branch = first.body.find(b => b.t === 'if');
+    if (!loop) return `‘반복’을 놓고 +로 ${turns}번까지 맞춰요.\n그 안에 ‘만약’을 넣어요.`;
+    if (only(loop.body, 'guard')) return '막기 옆 ×를 눌러 지워요.\n반복 안에 ‘만약’을 넣어요.';
+    if (!hasIf(loop.body)) return `반복 안에 ‘만약’을 넣어요.\n‘${condition}’을 골라요.`;
+    const branch = loop.body.find(b => b.t === 'if');
     if (branch?.cond === 'enemyIdle') {
       if (!branch.yes.length) return '멍하니 있을 때는 빈틈이 생겨요.\n‘만약’ 아래에 공격을 놓아요.';
       if (!branch.no.length) return '다른 차례엔 강타가 올 수 있어요.\n‘아니면’ 아래에 막기를 놓아요.';
@@ -110,15 +123,23 @@ export function battleHint(mob: MobDef, ctx: HintContext): string {
       if (!branch.yes.length) return `‘${condition}’ 아래 빈칸에\n${yes} 카드를 놓아요.`;
       if (!branch.no.length) return `‘아니면’ 아래 빈칸을 눌러요.\n거기에 ${no} 카드를 놓아요.`;
     }
-    if (first.times < turns && first.body.length === 1 && branch && branch.yes.length === 1 && branch.no.length === 1) {
-      return `한 판은 ${turns}차례예요.\n반복의 +를 눌러 ${turns}번으로 맞춰요.`;
+    if (branch && loop.body.length === 1 && branch.yes.length === 1 && branch.no.length === 1) {
+      if (planned < turns) return `한 판은 ${turns}차례예요.\n반복의 +를 눌러 ${turns}번으로 맞춰요.`;
+      // 안내한 규칙을 다 놓았으면 같은 말을 되풀이하지 않아요. ‘멍하니 있다면 공격, 아니면 막기’도 똑같이 이겨요.
+      if (branch.cond === rule ? only(branch.yes, model ? 'attack' : 'guard') && only(branch.no, model ? 'wait' : 'attack')
+        : branch.cond === 'enemyIdle' && only(branch.yes, 'attack') && only(branch.no, 'guard')) return BATTLE_TEXT.ready;
     }
     if (model) return BATTLE_TEXT.modelHint;
     if (mob.forecastPattern) return BATTLE_TEXT.forecastNext;
     return mob.dataPattern ? WAVE_TEXT.hintUse : BATTLE_TEXT.sensorHint;
   }
+  if (steady((ctx.preview ?? []).filter((t): t is TickEvent => !!t))) return BATTLE_TEXT.ready;
   if (mob.chapter === 'ch2' && ctx.repeat) {
     if (mob.boss) return fallback ?? '예고 네 칸을 한 묶음으로 봐요.\n세 번째를 막고 세 번 반복해요.';
+    const pair: BattleCmd[] = intents[0] === 'smash' ? ['guard', 'attack'] : ['attack', 'guard'];
+    if (loop?.body.length === 2 && loop.body.every((b, i) => only([b], pair[i])) && planned < turns) {
+      return `한 판은 ${turns}차례예요.\n두 장을 몇 번 반복할까요?`;
+    }
     return intents[0] === 'smash'
       ? '이번엔 강타부터 와요.\n반복 안에 막기, 공격을 놓아요.'
       : '힘 모으기 다음에 강타가 와요.\n반복 안에 공격, 막기를 놓아요.';
@@ -131,9 +152,9 @@ export function battleHint(mob: MobDef, ctx: HintContext): string {
     if (needGuard >= 0 && program.every(b => b.t === 'cmd')) {
       return `${needGuard + 1}번째는 ${INTENT_LABEL[intents[needGuard]!]} 예고예요.\n그 아래 칸을 누르고 막기를 골라요.`;
     }
-    const opening = intents.findIndex(a => a === 'charge' || a === 'idle');
-    if (opening >= 0 && !program.some(b => b.t === 'cmd' && b.cmd === 'attack')) {
-      return `${opening + 1}번째에 빈틈이 있어요.\n그 칸에 공격을 놓아 봐요.`;
+    const openings = intents.flatMap((action, i) => action === 'charge' || action === 'idle' ? [i] : []);
+    if (openings.length && !openings.some(i => only(program.slice(i, i + 1), 'attack'))) {
+      return `${openings[0] + 1}번째에 빈틈이 있어요.\n그 칸에 공격을 놓아 봐요.`;
     }
   }
   if ((mob.chapter === 'ch7' || mob.chapter === 'ch8') && ctx.repeat && ctx.conditions.includes('enemySmash')) {
@@ -156,10 +177,33 @@ export function wavesRecorded(mob: MobDef, recorded: ReadonlySet<number>): boole
   return !!mob.dataPattern && mob.dataPattern.values.every(value => recorded.has(value));
 }
 
+/** 다치거나 에너지가 모자란 차례 없이 공격이 통했는지 */
+export function steady(ticks: readonly TickEvent[]): boolean {
+  return ticks.some(t => t.dealt > 0) && ticks.every(t => !t.taken && !t.wanted && t.unknownWave === undefined);
+}
+
 /** 일부 공격이 막혀도 상대의 공격을 다 막고 정화를 진행했다면 잘한 풀이예요. */
 export function defendedAndAdvanced(ticks: readonly TickEvent[]): boolean {
-  return ticks.some(t => t.guarded) && ticks.some(t => t.dealt > 0)
-    && ticks.every(t => !t.taken && !t.wanted && t.unknownWave === undefined);
+  return ticks.some(t => t.guarded) && steady(ticks);
+}
+
+/** 한 판 뒤 다음에 고칠 곳 하나 */
+export function roundFeedback(mob: MobDef, ticks: readonly TickEvent[], repeatUnlocked: boolean): { index: number; text: string } | null {
+  for (const t of ticks) {
+    if (t.balanceLocked && t.card === 'attack') return { index: t.tick, text: '자료의 치우침을 먼저 고쳐요.\n골렘의 보호막이 약해져요.' };
+    // 놓은 카드가 에너지 때문에 쉬기로 바뀌었으면, 그 차례에 다쳤더라도 카드 탓이 아니라 에너지 탓이라고 알려 줘요.
+    if (t.wanted) return { index: t.tick, text: '에너지가 모자라서 카드가 쉬기로 바뀌었어요.' + (repeatUnlocked ? '\n반복 안의 카드는 에너지를 한 번만 써요.' : '') };
+    if (t.classification?.actual === 'friend' && t.card === 'attack') return { index: t.tick, text: '친구를 공격해서 정화가 되돌아갔어요.\n내 모델이 친구라면 기다려요.' };
+    if (t.classification?.actual === 'playful' && t.card !== 'attack') return { index: t.tick, text: '장난꾸러기를 두면 장난기가 자라요.\n내 모델이 장난꾸러기라면 공격해요.' };
+    if (t.taken > 0 && mob.hiddenPattern) return { index: t.tick, text: BATTLE_TEXT.sensorHint };
+    if (t.taken > 0 && mob.forecastPattern) return { index: t.tick, text: BATTLE_TEXT.forecastMiss };
+    if (t.taken > 0 && t.mobAction === 'smash') return { index: t.tick, text: '강타를 막지 못했어요!\n강타 예고 칸에는 막기를 놓아요.' };
+    if (t.taken > 0) return { index: t.tick, text: '공격 예고 칸에 막기를 놓으면\n다치지 않아요.' };
+  }
+  // ‘강타라면 막고 아니면 공격’은 몹이 막는 차례에도 공격해요. 다른 차례에 통했으면 잘못이 아니에요.
+  const blocked = ticks.some(t => t.dealt > 0) ? undefined : ticks.find(t => t.blocked);
+  if (blocked) return { index: blocked.tick, text: '몹이 막을 때는 공격이 통하지 않아요.\n그때는 쉬거나 회복해요.' };
+  return null;
 }
 
 /** 물결 몹 라운드 안내: 기록이 없어 '만약'이 몰랐던 차례를 먼저, 그다음 막지 못한 차례를 알려 줘요. */

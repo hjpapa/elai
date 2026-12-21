@@ -22,6 +22,8 @@ export class FactCheckMission implements MissionEngine {
   private attempts = 0;
   private hints = 0;
   private message = '';
+  /** 확인한 뒤 아직 아무것도 바꾸지 않았는지. 이때만 힌트가 틀린 곳을 짚어요. */
+  private checked = false;
   /* 과정 기록(교사 페이지): 문장마다 처음 확인할 때 맞았는지 */
   private counted = new Set<string>();
   private first = emptyTally();
@@ -32,13 +34,18 @@ export class FactCheckMission implements MissionEngine {
     this.ctx = ctx; this.data = ctx.mission.data; this.render();
   }
 
-  private help(submitted = false): void {
-    if (!submitted || this.attempts >= 2) this.hints++;
-    this.message = factCheckHint(this.data, this.answers, [...this.readSources], this.compareAnswer, submitted);
+  private help(asked = true): void {
+    if (asked || this.attempts >= 2) this.hints++;
+    this.message = this.hintText();
     this.render();
   }
 
+  private hintText(): string {
+    return factCheckHint(this.data, this.answers, [...this.readSources], this.compareAnswer, this.checked);
+  }
+
   private edited(): void {
+    this.checked = false;
     this.message = '';
     this.render();
   }
@@ -92,7 +99,10 @@ export class FactCheckMission implements MissionEngine {
         onclick: () => {
           if (open) this.openSources.delete(source.id);
           else { this.openSources.add(source.id); this.readSources.add(source.id); }
-          this.ctx.sfx('click'); this.edited();
+          this.ctx.sfx('click');
+          // 답은 그대로라서, 확인한 뒤의 안내는 자료를 다시 읽는 동안에도 남겨 둬요.
+          this.message = this.checked ? this.hintText() : '';
+          this.render();
         },
       }, source.title, this.readSources.has(source.id) ? ' · 읽었어요' : ' · 열어 보기');
       root.append(h('section', { style: 'margin-bottom:8px' }, button,
@@ -138,6 +148,7 @@ export class FactCheckMission implements MissionEngine {
       return;
     }
     this.ctx.sfx('fail');
-    this.help(true);
+    this.checked = true;
+    this.help(false);
   }
 }

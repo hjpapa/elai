@@ -26,7 +26,7 @@ export function promptRetryHint(data: PromptData, outcome: PromptOutcome): strin
     ?? outcome.issues.find(i => i.kind === 'bad') ?? outcome.issues[0];
   const label = issue?.slot === 'example' ? data.examples?.label : data.slots.find(s => s.id === issue?.slot)?.label;
   if (!issue || !label) return '의뢰의 조건과 달라요.\n주문서를 고쳐 다시 부탁해요.';
-  if (issue.kind === 'privacy') return `‘${label}’ 칸을 살펴봐요.\n개인정보가 없는 칩으로 바꿔요.`;
-  if (issue.kind === 'missing') return `‘${label}’ 칸이 비었어요.\n의뢰문과 어울리는 칩을 골라요.`;
-  return `‘${label}’ 칸을 먼저 봐요.\n고른 칩이 의뢰와 어울리나요?`;
+  if (issue.kind === 'privacy') return `‘${label}’ 칸을 살펴봐요.\n개인정보가 없는 말로 바꿔요.`;
+  if (issue.kind === 'missing') return `‘${label}’ 칸이 비었어요.\n의뢰문과 어울리는 말을 골라요.`;
+  return `‘${label}’ 칸을 먼저 봐요.\n고른 말이 의뢰와 어울리나요?`;
 }

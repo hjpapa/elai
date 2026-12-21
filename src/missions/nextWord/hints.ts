@@ -9,7 +9,8 @@ interface WordState {
   attempts: number;
 }
 
-export function nextWordHint(data: NextWordData, state: WordState): string {
+/** 확인 전에는 남은 일만 알려 줘요. 고른 답이 맞는지는 제출했을 때만 짚어요. */
+export function nextWordHint(data: NextWordData, state: WordState, submitted = false): string {
   const views = nextWordViews(data);
   const { active, stories, answer, sampleAnswer, attempts } = state;
   const unfinished = views.filter(v => (stories[v.id]?.length ?? 0) <= data.steps);
@@ -23,13 +24,12 @@ export function nextWordHint(data: NextWordData, state: WordState): string {
     if (attempts >= 3 && words.length === 1) {
       return `이 탭에서는 ‘${candidates[0].word}’부터\n골라서 문장을 이어 봐요.`;
     }
-    return `이 탭은 ${remaining}낱말 남았어요.\n막대 위의 낱말을 골라요.`;
+    return `이 탭은 낱말 ${remaining}개가 남았어요.\n막대 위의 낱말을 골라요.`;
   }
   if (answer === null) return '두 탭의 문장을 다 이었어요.\n‘문장 다시 잇기’ 아래 답을 골라요.';
   if (data.samples && sampleAnswer === null) return '젠의 답에서 밑줄을 찾아요.\n그 아래 질문에도 답해요.';
-  if (answer !== data.question.answer) return data.hint;
-  if (data.samples && sampleAnswer !== data.samples.question.answer) {
+  if (submitted && answer === data.question.answer && data.samples && sampleAnswer !== data.samples.question.answer) {
     return '젠의 답에서 밑줄 친 낱말과\n다른 낱말의 비율을 비교해요.';
   }
-  return '‘생성 결과 확인’을 눌러요.';
+  return data.hint;
 }

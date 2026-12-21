@@ -33,7 +33,7 @@ src/
   data/        커리큘럼(chapters/ch0~ch8), 맵, 아이템·몹·로비 부품, 타입(schema.ts)
   game/        Phaser 장면(Boot·Title·World·Battle), 아이소 엔진, 성장·전투 계산
   missions/    미션 화면(블록 퍼즐, 순서 카드, 퀴즈, 설명하기, 프롬프트), 인터프리터, 전투 화면
-  ui/          HUD, 대화창, 가방, 도감, 블록 편집기, 스타일
+  ui/          HUD, 대화창, 가방(장비·꾸미기), 공방 작업대, 오늘의 도전, 도감, 블록 편집기, 스타일
   services/    저장(이 기기·학급 서버), Supabase
   teacher/     교사 페이지
   fx/          효과음·배경 음악

@@ -12,16 +12,17 @@ function pathHint(grid: string[], path: Point[], wave: number, attempts: number)
   const reverse = searchGrid(grid.map(row => row.replace(/[SG]/g, c => c === 'S' ? 'G' : 'S')));
   const left = reverse?.distances[last.y][last.x];
   if (left === undefined) return null;
-  const first = result.path[1];
+  const [start, first] = result.path;
+  const side = !first ? '' : first.x > start.x ? '오른쪽' : first.x < start.x ? '왼쪽' : first.y > start.y ? '아래쪽' : '위쪽';
   if (path.length - 1 + left > distance) {
-    return attempts >= 3 && first
-      ? `‘길 다시 고르기’를 눌러요.\n출발 옆 ${first.y + 1}행 ${first.x + 1}열부터 가요.`
+    return attempts >= 3 && side
+      ? `‘길 다시 고르기’를 눌러요.\n출발에서 ${side} 칸부터 가요.`
       : '이 길로 가면 더 멀리 돌아가요.\n‘길 다시 고르기’를 눌러요.';
   }
   if (!left) return '목표에 닿았어요.\n‘고른 길 확인’을 눌러요.';
   if (left === 1) return '마지막 칸 옆에 목표가 있어요.\n‘목표’ 칸도 눌러요.';
-  if (attempts >= 3 && first && path.length === 1) return `출발 옆 ${first.y + 1}행 ${first.x + 1}열부터 가요.\n숫자가 하나씩 커지게 이어요.`;
-  return `목표부터 거꾸로 짚어 봐요.\n고른 길 옆에서 ${path.length}인 칸을 찾아요.`;
+  if (attempts >= 3 && side && path.length === 1) return `출발에서 ${side} 칸부터 가요.\n숫자가 하나씩 커지게 이어요.`;
+  return `목표부터 거꾸로 짚어 봐요.\n고른 길 옆에서 ‘${path.length}’ 칸을 찾아요.`;
 }
 
 function treeHint(data: ClassifyData, questions: string[], attempts: number): string {
@@ -38,7 +39,7 @@ function treeHint(data: ClassifyData, questions: string[], attempts: number): st
   const question = data.questions?.find(q => !questions.includes(q.id)
     && a.features.includes(q.feature) !== b.features.includes(q.feature));
   return `${a.label}·${b.label}, 아직 한 묶음이에요.\n` + (attempts >= 3 && question
-    ? question.label : '둘의 답이 다른 질문을 골라요.');
+    ? `‘${question.label}’를 골라 봐요.` : '둘의 답이 다른 질문을 골라요.');
 }
 
 export function classifyHint(data: ClassifyData, groups: Record<string, string>, counts: Record<string, number>,

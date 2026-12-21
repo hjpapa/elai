@@ -12,7 +12,7 @@ import { derivedStats, programSlots } from '../src/game/rpg/stats';
 import { buildDemoSave } from '../src/game/rpg/demo';
 import {
   battleConditions, battleGate, battleHint, BATTLE_TEXT, conditionEditTip, defendedAndAdvanced,
-  missedText, missingPart, partGateText, partGiver, WAVE_TEXT, waveFeedback, wavesRecorded,
+  missedText, missingPart, partGateText, partGiver, roundFeedback, steady, WAVE_TEXT, waveFeedback, wavesRecorded,
 } from '../src/missions/battle/guidance';
 
 const cards = (...cs: BattleCmd[]): Block[] => cs.map((c) => ({ t: 'cmd', cmd: c }));
@@ -120,13 +120,14 @@ describe('장별 전투 조건', () => {
 });
 
 describe('전투 힌트는 지금 놓은 카드에서 다음 한 걸음을 짚어요', () => {
-  function ask(id: string, program: Block[], round = 0, seen: number[] = []) {
+  function ask(id: string, program: Block[], round = 0, seen: number[] = [], slots = 5) {
     const mob = MOBS[id];
     const repeat = !['ch0', 'ch1'].includes(mob.chapter);
-    const battle = new Battle({ stats: derivedStats(freshSave('힌트')), hp: 20, slots: 5, mob });
+    const battle = new Battle({ stats: derivedStats(freshSave('힌트')), hp: 20, slots, mob });
     const text = battleHint(mob, {
       program, round, recorded: new Set(seen), repeat, intents: battle.displayIntents(),
       balanceLocked: battle.balanceLocked, conditions: battleConditions(mob, repeat ? Object.keys(ROBI_PARTS) : []),
+      preview: battle.preview(program),
     });
     expectStudentText(text);
     return text;
@@ -167,6 +168,84 @@ describe('전투 힌트는 지금 놓은 카드에서 다음 한 걸음을 짚�
     expect(ask('babbleParrot', [])).toContain('만약');
     expect(ask('biasGolem', [])).toContain('성의 초상화');
   });
+
+  it('반복을 아직 안 놓았으면 놓으라고 하고, 반복 앞에 다른 카드가 있어도 반복을 봐요', () => {
+    const rule = [when('enemySmash', cards('guard'), cards('attack'))];
+    for (const program of [[], cards('guard'), rule]) {
+      expect(ask('mirageLizard', program)).toContain('‘반복’을 놓고 +로 8번');
+      expect(ask('cometFox', program, 1)).toContain('‘반복’을 놓고 +로 12번');
+    }
+    expect(ask('lizardChief', [...cards('guard'), ...repeat(11, [])])).toContain('몹이 강타한다면');
+    expect(ask('lizardChief', [...cards('guard'), ...repeat(5, rule)])).toContain('한 판은 12차례');
+    expect(ask('lizardChief', [...cards('guard'), ...repeat(11, rule)])).toBe(BATTLE_TEXT.ready);
+    expect(ask('lizardChief', [...repeat(2, cards('guard')), ...repeat(10, rule)])).toBe(BATTLE_TEXT.ready);
+  });
+
+  it('안내한 카드를 다 놓았으면 같은 말 대신 실행하라고 해요', () => {
+    const smash = repeat(12, [when('enemySmash', cards('guard'), cards('attack'))]);
+    const idle = repeat(12, [when('enemyIdle', cards('attack'), cards('guard'))]);
+    for (const id of ['mirageLizard', 'lizardChief', 'fogJelly', 'ledgerOcto']) {
+      for (const program of [smash, idle]) expect(ask(id, program, 1, [1, 2, 3])).toBe(BATTLE_TEXT.ready);
+      expect(ask(id, repeat(12, [when('enemySmash', cards('attack'), cards('guard'))]), 1, [1, 2, 3])).toContain('강타');
+    }
+    for (const id of ['shapeSlime', 'shiftKing']) {
+      expect(ask(id, repeat(12, [when('modelPlayful', cards('attack'), cards('wait'))]))).toBe(BATTLE_TEXT.ready);
+      expect(ask(id, repeat(12, [when('modelPlayful', cards('wait'), cards('attack'))]))).toBe(BATTLE_TEXT.modelHint);
+    }
+    for (const id of ['cometFox', 'starFox']) {
+      expect(ask(id, repeat(12, cards('guard')))).toBe(BATTLE_TEXT.recordReady);
+      expect(ask(id, repeat(5, cards('guard')))).toBe(BATTLE_TEXT.forecastHint);
+      expect(ask(id, repeat(12, [when('forecastRisk', cards('guard'), cards('attack'))]), 1)).toBe(BATTLE_TEXT.ready);
+    }
+    // 예고가 다 보이는 몹은 미리 보기에서 다치지 않고 공격이 통하는지 봐요.
+    expect(ask('echoBat', repeat(3, cards('attack', 'guard')))).toBe(BATTLE_TEXT.ready);
+    expect(ask('echoBat', repeat(2, cards('attack', 'guard')), 0, [], 6)).toBe('한 판은 6차례예요.\n두 장을 몇 번 반복할까요?');
+    expect(ask('babbleParrot', repeat(8, [when('enemySmash', cards('guard'), cards('attack'))]))).toBe(BATTLE_TEXT.ready);
+  });
+
+  it('카드 칸에서는 빈틈에 놓인 공격이 없을 때 그 칸을 짚고, 다 맞으면 실행하라고 해요', () => {
+    // 덩굴 슬라임: 힘 모으기 · 강타 · 공격 · 멍하니
+    expect(ask('vineSlime', cards('wait', 'guard', 'guard', 'wait'))).toContain('1번째에 빈틈');
+    expect(ask('vineSlime', cards('attack', 'guard', 'guard', 'wait'))).toBe(BATTLE_TEXT.ready);
+    expect(ask('vineSlime', cards('wait', 'guard', 'guard', 'attack'))).toBe(BATTLE_TEXT.ready);
+    expect(ask('vineSlime', cards('attack', 'guard', 'attack', 'wait'))).toContain('3번째는 공격');
+  });
+});
+
+it('강타가 오지 않은 판에서 맞는 규칙을 잘못이라고 하지 않아요', () => {
+  const save = freshSave('안내');
+  save.level = 8;
+  save.xp = xpForLevel(8);
+  const stats = derivedStats(save);
+  const fight = () => new Battle({ stats, hp: stats.maxHp, slots: 5, mob: MOBS.mirageLizard });
+  const rule = fight().runRound(repeat(8, [when('enemySmash', cards('guard'), cards('attack'))])).ticks;
+  // 신기루 도마뱀의 첫 판에는 강타가 없고, 막는 차례에 한 공격만 막혀요.
+  expect(rule.some(t => t.mobAction === 'smash')).toBe(false);
+  expect(rule.some(t => t.blocked)).toBe(true);
+  expect(defendedAndAdvanced(rule)).toBe(false);
+  expect(steady(rule)).toBe(true);
+  expect(roundFeedback(MOBS.mirageLizard, rule, true)).toBeNull();
+  expectStudentText(BATTLE_TEXT.noAttack);
+  // 공격이 모두 막혔거나 다쳤으면 그대로 고칠 곳을 짚어요.
+  const guardian = MOBS.forestGuardian;
+  const b = new Battle({ stats, hp: stats.maxHp, slots: 5, mob: guardian });
+  expect(guardian.pattern.slice(0, 2)).toEqual(['charge', 'smash']);
+  expect(roundFeedback(guardian, b.clone().runRound(cards('attack', 'wait')).ticks, false)?.text).toContain('강타를 막지');
+  const shield = { ...guardian, pattern: ['guard', 'charge'] as typeof guardian.pattern };
+  const wasted = new Battle({ stats, hp: stats.maxHp, slots: 2, mob: shield }).runRound(cards('attack', 'wait')).ticks;
+  expect(roundFeedback(shield, wasted, false)?.text).toContain('몹이 막을 때는');
+});
+
+it('4장 물결도 ‘멍하니 있다면 공격, 아니면 막기’로 다치지 않고 이겨요', () => {
+  for (const id of ['fogJelly', 'ledgerOcto']) {
+    const battle = new Battle({ stats: jelly().stats, hp: 60, slots: 5, mob: MOBS[id] });
+    let outcome = battle.runRound([...cards('scan'), ...repeat(11, cards('guard'))]).outcome;
+    while (outcome === 'continue' && battle.round < 13) {
+      outcome = battle.runRound(repeat(12, [when('enemyIdle', cards('attack'), cards('guard'))])).outcome;
+    }
+    expect(outcome, id).toBe('win');
+    expect(battle.playerHp, id).toBe(60);
+  }
 });
 
 it('완벽은 실제 공격을 막아야 해요. 반격 전에 정화한 예고는 세지 않아요', () => {

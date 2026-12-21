@@ -32,6 +32,6 @@ export function factCheckHint(
     : data.hint;
   const label = `문장 ${index + 1}`;
   if (claims[index].visual) return `${label}의 그림 설명을 봐요.\n고른 자료가 그 그림의 기록인가요?`;
-  if (data.asks) return `${label} 다시 읽어 봐요.\n다른 말과 아예 없는 말을 가려요.`;
+  if (data.asks) return `${label}의 뜻을 다시 살펴봐요.\n다른 말과 아예 없는 말을 가려요.`;
   return `${label}의 근거를 다시 읽어요.\n고른 판단과 같은 뜻인가요?`;
 }

@@ -29,13 +29,21 @@ describe('7장 문장 이어 가기', () => {
     const stories = { [one.id]: sentence, [two.id]: sentence.slice(0, 2) };
     const state = { active: 0, stories, attempts: 3, answer: null, sampleAnswer: null };
     expect(nextWordHint(d, state)).toContain(two.label);
-    expect(nextWordHint(d, { ...state, active: 1 })).toContain('2낱말');
+    expect(nextWordHint(d, { ...state, active: 1 })).toContain('낱말 2개');
     stories[two.id] = sentence;
     expect(nextWordHint(d, state)).toContain('문장 다시 잇기');
     const answered = { ...state, answer: d.question.answer };
     expect(nextWordHint(d, answered)).toContain('젠의 답');
-    expect(nextWordHint(d, { ...answered, sampleAnswer: 1 })).toContain('비율');
-    expect(nextWordHint(d, { ...answered, sampleAnswer: d.samples!.question.answer })).toContain('생성 결과 확인');
+    expect(nextWordHint(d, { ...answered, sampleAnswer: 1 }, true)).toContain('비율');
+  });
+  it('확인하기 전에는 무엇을 골라도 같은 말만 해서 힌트로 정답을 시험해 볼 수 없어요', () => {
+    const item = allMissions().find(m => m.mission.id === 'ch7-p1-m1')?.mission;
+    if (item?.kind !== 'nextWord' || !item.data) throw Error('ch7-p1-m1');
+    const d = item.data;
+    const stories = Object.fromEntries(nextWordViews(d).map(v => [v.id, [d.start, '동굴에서', '수정을', '찾아요.']]));
+    const said = new Set(d.question.choices.flatMap((_, answer) => d.samples!.question.choices.map((__, sampleAnswer) =>
+      nextWordHint(d, { active: 0, stories, attempts: 1, answer, sampleAnswer }))));
+    expect([...said]).toEqual([d.hint]);
   });
 });
 
@@ -63,7 +71,7 @@ describe('학습 미션의 다음 한 걸음', () => {
       return { id: t.id, model, report: evaluateTraining(d, model, choices) };
     });
     const state = { ...start, choices: {}, trialId: trials[0].id, trials };
-    expect(trainingHint(d, { ...state, trials: trials.slice(0, 1) })).toContain(rule.trials[1].label);
+    expect(trainingHint(d, { ...state, trials: trials.slice(0, 1) })).toMatch(new RegExp(`^‘${rule.trials[1].label}’(을|를) 눌러요`));
     expect(trainingHint(d, state)).toContain('답을 골라요');
     expect(trainingHint(d, { ...state, answer: (rule.answer + 1) % rule.choices.length })).not.toContain('저장');
     expect(trainingHint(d, { ...state, answer: rule.answer })).toContain('학습 결과 저장');
@@ -84,7 +92,7 @@ describe('지금 고른 자료에 맞는 안내', () => {
     const next = classifyHint(animals, {}, {}, [], 0, 3, ['wings']);
     expect(next).toContain('참새·벌');
     expect(next).toContain('깃털');
-    expect(classifyHint(animals, {}, {}, [], 0, 3, ['wings', 'feathers'])).toContain('젖을');
+    expect(classifyHint(animals, {}, {}, [], 0, 3, ['wings', 'feathers'])).toContain('‘새끼에게 젖을 먹이나요?’를 골라 봐요.');
     expect(classifyHint(animals, {}, {}, [], 0, 3, ['wings', 'feathers', 'milk'])).toContain('나눈 결과 확인');
     const things = classification('ch3-p3-x1');
     expect(classifyHint(things, {}, {}, [], 0, 3, ['scale', 'blades'])).toContain('풀로 붙이나요?');
@@ -122,6 +130,8 @@ describe('지금 고른 자료에 맞는 안내', () => {
     const start = { x: 1, y: 1 }, down = { x: 1, y: 2 };
     expect(classifyHint(d, {}, {}, [start], 0, 3)).toContain('퍼뜨리기');
     expect(classifyHint(d, {}, {}, [start, down], 8, 1)).toContain('다시 고르기');
+    // 줄·칸 번호는 화면에 없어서 방향으로 말해요.
+    expect(classifyHint(d, {}, {}, [start], 8, 3)).toMatch(/출발에서 (오른쪽|왼쪽|위쪽|아래쪽) 칸부터/);
     const equal = { ...d, cards: [{ ...d.cards[0], features: ['####', '#S.#', '#.G#', '####'] }] };
     expect(classifyHint(equal, {}, {}, [start, down], 2, 3)).toContain('‘목표’ 칸');
   });

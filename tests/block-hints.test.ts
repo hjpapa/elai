@@ -59,4 +59,9 @@ describe('블록 미션의 실행 결과에 맞는 안내', () => {
     expect(wall).toContain('3번째');
     expect(wall).toContain('막혔을 때');
   });
+
+  it('돌기도 반복 횟수 한 번을 쓴다고 알려 줘요', () => {
+    const text = hint(puzzle('ch3-p2-m1'), [repeat(4, { t: 'if', cond: 'wallAhead', yes: [cmd('turnRight')], no: [cmd('forward')] })]);
+    expect(text).toContain('돌기도 한 번으로');
+  });
 });
