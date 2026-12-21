@@ -39,6 +39,16 @@
 .wardrobe-actions .primary { grid-column: 1 / -1; }
 .wardrobe-note { font-size: 15px; word-break: keep-all; }
 .wardrobe-note b { color: var(--accent); }
+.wardrobe-save:empty { display: none; }
+.wardrobe-save {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--accent);
+}
 .wardrobe-choices { display: grid; gap: 12px; }
 .wardrobe-choices h3 { font-size: 19px; margin: 0 0 4px; }
 .wardrobe-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -80,6 +90,11 @@
   .wardrobe-note { grid-column: 1 / -1; font-size: 14px; }
   .wardrobe-actions { align-content: center; }
   .wardrobe-actions .btn.small { font-size: 14px; }
+}
+@media (min-height: 531px) and (max-height: 640px) and (min-width: 621px) {
+  .wardrobe-preview { padding: 6px; gap: 6px; }
+  .wardrobe-stage { padding: 4px 0 8px; }
+  .wardrobe-stage img { width: 96px; height: 144px; }
 }
 @media (max-height: 530px) and (min-width: 621px) {
   .wardrobe-preview { padding: 5px; gap: 4px; }

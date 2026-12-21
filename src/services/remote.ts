@@ -1,6 +1,7 @@
 import { getMission } from '../data/chapters';
 import type { MissionRecord, SaveData } from '../data/schema';
 import type { GameState } from '../game/rpg/state';
+import type { RemoteSave } from './save';
 import { getSupabase } from './supabase';
 
 /** 이 기기에 연결된 학급 학생 정보 */
@@ -193,17 +194,28 @@ export async function backfillProgress(state: GameState, link: ClassLink): Promi
 }
 
 /**
- * 학급 서버와 맞추기: 저장은 최대 10초에 한 번, 미션 기록은 바로 올려요.
+ * 일반 자동 저장은 10초 간격으로 모으고, 직접 저장과 미션 기록은 바로 올려요.
  * 시작할 때는 이 기기 저장의 미션 기록 중 서버에 없거나 서버보다 앞선 것을 채워요(backfillProgress).
  */
-export function startRemoteSync(state: GameState, link: ClassLink): (data: SaveData) => Promise<void> {
+export function startRemoteSync(state: GameState, link: ClassLink): RemoteSave {
   const sb = getSupabase('student');
   let last = 0;
   let pending: ReturnType<typeof setTimeout> | null = null;
-  const push = async (data: SaveData) => {
-    if (!sb) return;
+  let tail = Promise.resolve();
+  const push = (data: SaveData) => {
     last = Date.now();
-    await sb.from('elai_saves').upsert({ student_id: link.studentId, data, version: 1, updated_at: new Date().toISOString() });
+    // 앞선 요청이 늦게 끝나 새 옷을 덮지 않도록, 요청 시점의 기록을 순서대로 보내요.
+    const snapshot = JSON.parse(JSON.stringify(data)) as SaveData;
+    const sent = tail.then(async () => {
+      if (!sb) throw new Error('학급 저장이 설정되지 않았어요.');
+      const { error } = await sb.from('elai_saves').upsert({
+        student_id: link.studentId, data: snapshot, version: 1, updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+    });
+    // 실패는 요청한 곳에 돌려주되 다음 저장은 계속할 수 있어요.
+    tail = sent.catch(() => undefined);
+    return sent;
   };
   // Supabase 질의는 await(then)할 때 보내져요. void만 붙이면 보내지지 않아요.
   const sendProgress = async (row: ProgressRow) => {
@@ -215,15 +227,15 @@ export function startRemoteSync(state: GameState, link: ClassLink): (data: SaveD
     void sendProgress(progressRow(link.studentId, e.id, e.record, new Date().toISOString())).catch(() => undefined);
   });
   void backfillProgress(state, link).catch(() => 0);
-  return (data) => {
+  return (data, immediate = false) => {
     const wait = Math.max(0, 10_000 - (Date.now() - last));
     if (pending) clearTimeout(pending);
-    if (wait === 0 || document.visibilityState === 'hidden') return push(data);
-    return new Promise<void>((resolve) => {
-      pending = setTimeout(() => {
-        pending = null;
-        void push(data).finally(resolve);
-      }, wait);
-    });
+    pending = null;
+    if (immediate || wait === 0 || document.visibilityState === 'hidden') return push(data);
+    pending = setTimeout(() => {
+      pending = null;
+      void push(data).catch(() => undefined);
+    }, wait);
+    return Promise.resolve();
   };
 }

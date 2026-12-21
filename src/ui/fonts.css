@@ -1,0 +1,51 @@
+/* 두 화면이 공유해요. 첫 화면 글자는 아래의 작은 파일에서 먼저 찾아요. */
+
+@font-face {
+  font-family: 'Jua';
+  src: url('/fonts/Jua-game.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+201C-201D, U+2605-2606, U+AC00-D7A3;
+}
+
+@font-face {
+  font-family: 'Jua';
+  src: url('/fonts/Jua-start.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+20-5F, U+61-7E, U+AC00, U+AC8C, U+ACE0, U+ADF8, U+AE09, U+AE30,
+    U+AF2D, U+B0B4, U+B294, U+B2C8, U+B2D8, U+B2E4, U+B300, U+B3FC,
+    U+B4DC, U+B54C, U+B77C, U+B85C-B85D, U+B978, U+B97C, U+B984, U+B9AC,
+    U+B9CC, U+BA54, U+BA74, U+BA85, U+BAA8, U+BC00, U+BC88, U+BCC4,
+    U+BCF4, U+BE44, U+C0AC, U+C0C1, U+C0C8, U+C0DD, U+C11C, U+C120,
+    U+C12C, U+C138, U+C22B, U+C2DC, U+C2E0, U+C2E4, U+C368, U+C548,
+    U+C5B4-C5B5, U+C5D0, U+C5D8, U+C5F0, U+C694, U+C6A9, U+C73C, U+C740,
+    U+C744, U+C74C, U+C774, U+C778, U+C77C, U+C784-C785, U+C788, U+C790-C791,
+    U+C7A5, U+C800, U+C815, U+C81C, U+C8FC, U+C900, U+C911, U+C9C0,
+    U+CC98, U+CCB4, U+CF54, U+D0D0, U+D0DC, U+D398, U+D544, U+D558-D559,
+    U+D560, U+D574, U+D5D8, U+D638, U+D655;
+}
+
+@font-face {
+  font-family: 'Gowun Dodum';
+  src: url('/fonts/GowunDodum-game.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+B0, U+D7, U+F7, U+2014, U+2018-2019, U+201C-201D, U+2190-2194, U+2196-2199,
+    U+2212, U+2264-2265, U+2460-2463, U+2500, U+25A0-25A1, U+25B6, U+25BC, U+25C0,
+    U+25CB, U+2605-2606, U+266A, U+AC00-D7A3, U+FF0B;
+}
+
+@font-face {
+  font-family: 'Gowun Dodum';
+  src: url('/fonts/GowunDodum-start.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+20-7E, U+B7, U+2026, U+AC00, U+AC8C, U+ACE0, U+ADF8, U+AE09,
+    U+AE30, U+AF2D, U+B0B4, U+B294, U+B2C8, U+B2D8, U+B2E4, U+B300,
+    U+B3FC, U+B4DC, U+B54C, U+B77C, U+B85C-B85D, U+B978, U+B97C, U+B984,
+    U+B9AC, U+B9CC, U+BA54, U+BA74, U+BA85, U+BAA8, U+BC00, U+BC88,
+    U+BCC4, U+BCF4, U+BE44, U+C0AC, U+C0C1, U+C0C8, U+C0DD, U+C11C,
+    U+C120, U+C12C, U+C138, U+C22B, U+C2DC, U+C2E0, U+C2E4, U+C368,
+    U+C548, U+C5B4-C5B5, U+C5D0, U+C5D8, U+C5F0, U+C694, U+C6A9, U+C73C,
+    U+C740, U+C744, U+C74C, U+C774, U+C778, U+C77C, U+C784-C785, U+C788,
+    U+C790-C791, U+C7A5, U+C800, U+C815, U+C81C, U+C8FC, U+C900, U+C911,
+    U+C9C0, U+CC98, U+CCB4, U+CF54, U+D0D0, U+D0DC, U+D398, U+D544,
+    U+D558-D559, U+D560, U+D574, U+D5D8, U+D638, U+D655;
+}

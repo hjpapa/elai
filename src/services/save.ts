@@ -38,10 +38,10 @@ export function newer(a: SaveData | null, b: SaveData | null): SaveData | null {
   return a.updatedAt >= b.updatedAt ? a : b;
 }
 
-type Remote = (data: SaveData) => Promise<void>;
+export type RemoteSave = (data: SaveData, immediate?: boolean) => Promise<void>;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let state: GameState | null = null;
-let remote: Remote | null = null;
+let remote: RemoteSave | null = null;
 
 /** 바뀐 뒤 잠깐 기다렸다가 저장해요(이 기기 + 연결되어 있으면 학급 서버). */
 export function requestSave(): void {
@@ -51,14 +51,23 @@ export function requestSave(): void {
 }
 
 export function flushSave(): void {
+  void writeSave(false)?.catch(() => undefined);
+}
+
+/** 직접 저장한 경우에만 학급의 응답을 기다려요. 이 기기에서만 하면 기다릴 일이 없어요. */
+export function saveNow(): Promise<void> | undefined {
+  return writeSave(true);
+}
+
+function writeSave(immediate: boolean): Promise<void> | undefined {
   if (!state) return;
   if (timer) clearTimeout(timer);
   timer = null;
   saveLocal(state.data);
-  void remote?.(state.data).catch(() => undefined);
+  return remote?.(state.data, immediate);
 }
 
-export function initAutosave(s: GameState, remoteSave?: Remote): void {
+export function initAutosave(s: GameState, remoteSave?: RemoteSave): void {
   state = s;
   remote = remoteSave ?? null;
   s.on((e) => {
