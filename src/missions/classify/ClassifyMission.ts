@@ -1,10 +1,10 @@
 import { showMissionMessage } from '../core/feedback';
+import { goalBoard } from '../core/goalBoard';
 import { evaluateSearch, searchGrid } from './search';
 import { classifyHint } from './hints';
 import { basketCards, placeCard, trayCards } from './baskets';
 import './baskets.css';
 import type { Point, ClassifyData } from '../../data/schema';
-import { NPCS } from '../../data/npcs';
 import { clear, h, lines } from '../../ui/dom';
 import { pxImg } from '../../ui/icons';
 import type { MissionContext, MissionEngine } from '../core/types';
@@ -130,7 +130,7 @@ export class ClassifyMission implements MissionEngine {
   /** 나누기·묶기: 카드를 누른 뒤 바구니를 눌러 담아요. 확인하기 전에는 맞고 틀림을 보여 주지 않아요. */
   private renderBaskets(root: HTMLElement): void {
     const d = this.data, picked = d.cards.find(c => c.id === this.picked);
-    const goal = this.goalBoard();
+    const goal = goalBoard(this.ctx, d.goal);
     if (goal) root.append(goal);
     const how = picked ? `고른 카드: ${picked.label}\n담을 바구니를 눌러요.`
       : this.nudge ? '먼저 담을 카드를 눌러요.\n그다음 바구니를 눌러요.'
@@ -153,14 +153,6 @@ export class ClassifyMission implements MissionEngine {
           : h('p', { class: 'sort-empty' }, '비어 있어요')));
     }
     root.append(baskets);
-  }
-  /** 무엇을 알려고 나누는지 미션 NPC와 함께 보여 줘요. */
-  private goalBoard(): HTMLElement | null {
-    if (!this.data.goal) return null;
-    const npc = this.ctx.mission.npc ? NPCS[this.ctx.mission.npc] : undefined;
-    const face = npc ? this.ctx.icon(npc.sprite) : '';
-    return h('div', { class: 'sort-goal' }, face ? pxImg(face, 48, npc?.name ?? '') : null,
-      h('div', {}, h('small', {}, '알고 싶은 것'), h('b', {}, this.data.goal)));
   }
   private basketHead(group: ClassifyData['groups'][number], count: number): HTMLElement[] {
     return [pxImg(this.ctx.icon('prop-sort-basket', count ? 1 : 0), 44),
@@ -201,7 +193,7 @@ export class ClassifyMission implements MissionEngine {
       showMissionMessage(root, '');
       const title = h('h3', { tabindex: '-1' }, '이렇게 나눈 까닭이에요');
       root.append(title);
-      const goal = this.goalBoard();
+      const goal = goalBoard(this.ctx, this.data.goal);
       if (goal) root.append(goal);
       const baskets = h('div', { class: 'sort-baskets' });
       for (const group of this.data.groups) {

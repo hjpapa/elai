@@ -343,7 +343,8 @@ export const ch5: Chapter = {
       "robiPart": "learningChip"
     },
     "data": {
-      "intro": "먼저 친구 예시만 가르쳐요.\n두 종류를 가르친 뒤와 비교해요.",
+      "intro": "로비에게 슬라임 구별을 가르쳐요.\n한 종류만 배우면 어떻게 될까요?",
+      "goal": "처음 보는 슬라임은 친구일까요?",
       "features": [
         "뛰는 높이",
         "점무늬 수"
@@ -351,13 +352,18 @@ export const ch5: Chapter = {
       "labels": [
         {
           "id": "friend",
-          "label": "친구"
+          "label": "친구",
+          "note": "낮게 뛰고 점이 적어요",
+          "pic": { "key": "mob-shift-slime", "frame": 3 }
         },
         {
           "id": "playful",
-          "label": "장난꾸러기"
+          "label": "장난꾸러기",
+          "note": "높이 뛰고 점이 많아요",
+          "pic": { "key": "mob-shift-slime", "frame": 0 }
         }
       ],
+      "blank": { "key": "mob-shift-slime", "frame": 0 },
       "examples": [
         {
           "id": "sample1",
@@ -519,13 +525,16 @@ export const ch5: Chapter = {
             "labels": [
               {
                 "id": "friend",
-                "label": "친구"
+                "label": "친구",
+                "pic": { "key": "mob-shift-slime", "frame": 3 }
               },
               {
                 "id": "playful",
-                "label": "장난꾸러기"
+                "label": "장난꾸러기",
+                "pic": { "key": "mob-shift-slime", "frame": 0 }
               }
             ],
+            "blank": { "key": "mob-shift-slime", "frame": 0 },
             "examples": [
               {
                 "id": "e1",
@@ -631,8 +640,9 @@ export const ch5: Chapter = {
             "saveModel": false,
             "threshold": 0.75,
             "presetLabels": true,
-            "intro": "연구원이 경계 표본을 가져왔어요.\n두 가지 특징만으로 나눠 봐요.",
-            "hint": "비슷해 보이는 표본도 있어요.\n예상과 실제 이름표를 대조해요.",
+            "intro": "두 종류를 모두 가르쳐요.\n그래도 틀릴 때가 있을까요?",
+            "goal": "헷갈리는 슬라임도 맞힐까요?",
+            "hint": "비슷해 보이는 슬라임도 있어요.\n가까운 예시를 하나씩 살펴봐요.",
             "explain": "모든 예시를 써도 틀릴 수 있어요.\n사람이 다시 살펴봐야 해요."
           }
         }

@@ -269,12 +269,19 @@ export interface TrainTrial {
   examples: string[];
   wrongLabels?: Record<string, string>;
 }
+/** 그림 목록(assets.ts)의 키와 프레임 */
+export interface PicRef { key: string; frame?: number }
 export interface TrainData {
   comparison?: { trials: TrainTrial[]; finalTrial: string; question: string; choices: string[]; answer: number };
   presetLabels?: boolean;
   intro: string;
+  /** 무엇을 알려고 가르치는지(한 줄). 미션 NPC 그림과 함께 '알고 싶은 것'으로 보여 줘요. */
+  goal?: string;
   features: string[];
-  labels: { id: string; label: string }[];
+  /** note: 이름표의 뜻(한 줄). pic: 이 이름표를 붙인 예시의 그림 */
+  labels: { id: string; label: string; note?: string; pic?: PicRef }[];
+  /** 아직 이름표가 없는 예시의 그림(회색으로 보여 줘서 종류를 드러내지 않아요) */
+  blank?: PicRef;
   examples: (TrainingSample & { id: string })[];
   tests: (TrainingSample & { id: string })[];
   minExamples: number;

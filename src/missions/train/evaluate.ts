@@ -1,15 +1,18 @@
-import type { ClassificationModel, TrainData, TrainingSample } from '../../data/schema';
+import type { ClassificationModel, TrainData, TrainTrial, TrainingSample } from '../../data/schema';
 
 function validVector(values: number[]): boolean {
   return values.length > 0 && values.every(Number.isFinite);
 }
+/** 새 특징과 가까운 순서로 고른 예시 k개. 거리가 같으면 이름표, 처음 순서로 정해요. */
+export function nearestSamples(samples: TrainingSample[], features: number[], k: number): { index: number; label: string; distance: number }[] {
+  return samples.map((s, index) => ({ index, label: s.label, distance: s.features.reduce((n, v, i) => n + (v - features[i]) ** 2, 0) }))
+    .sort((a, b) => a.distance - b.distance || a.label.localeCompare(b.label)).slice(0, k);
+}
 /** 작은 수치 격자의 가까운 이웃 투표. 동률은 총거리, 이름표 순서로 정해요. */
 export function predictLabel(samples: TrainingSample[], features: number[], k = 3): string | null {
   if (!validVector(features) || !samples.length || !Number.isInteger(k) || k < 1 || samples.some(s => !s.label || !validVector(s.features) || s.features.length !== features.length)) return null;
-  const nearest = samples.map(s => ({ label: s.label, distance: s.features.reduce((n, v, i) => n + (v - features[i]) ** 2, 0) }))
-    .sort((a, b) => a.distance - b.distance || a.label.localeCompare(b.label)).slice(0, k);
   const votes = new Map<string, { count: number; distance: number }>();
-  for (const row of nearest) { const vote = votes.get(row.label) ?? { count: 0, distance: 0 }; vote.count++; vote.distance += row.distance; votes.set(row.label, vote); }
+  for (const row of nearestSamples(samples, features, k)) { const vote = votes.get(row.label) ?? { count: 0, distance: 0 }; vote.count++; vote.distance += row.distance; votes.set(row.label, vote); }
   return [...votes].sort((a, b) => b[1].count - a[1].count || a[1].distance - b[1].distance || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 }
 export interface TrainingReport {
@@ -26,6 +29,14 @@ export function trainSelection(data: TrainData, selected: Record<string, string>
   return { samples, k: data.k };
 }
 function idIn(selected: Record<string, string>, id: string): boolean { return Object.hasOwn(selected, id); }
+/** 이번에 가르칠 예시 가운데 아직 이름표가 없는 첫 번째 자리(없으면 -1) */
+export function firstUnlabelled(data: TrainData, selected: Record<string, string>): number {
+  return data.examples.findIndex(s => idIn(selected, s.id) && !selected[s.id]);
+}
+/** 이번에 가르칠 예시 가운데 이름표가 틀린 첫 번째 자리(없으면 -1). 시험한 뒤에만 알려 줘요. */
+export function firstMislabelled(data: TrainData, selected: Record<string, string>): number {
+  return data.examples.findIndex(s => idIn(selected, s.id) && selected[s.id] !== s.label);
+}
 export function evaluateTraining(data: TrainData, model: ClassificationModel | null, selected: Record<string, string>): TrainingReport {
   const rows = data.tests.map(test => { const predicted = model ? predictLabel(model.samples, test.features, model.k) : null; return { id: test.id, expected: test.label, predicted, correct: predicted === test.label }; });
   const accuracy = rows.length ? rows.filter(row => row.correct).length / rows.length : 0;
@@ -45,6 +56,13 @@ export interface ComparisonResult {
 export function trialsAfterLabelChange(data: TrainData, results: ComparisonResult[], exampleId: string): ComparisonResult[] {
   const trials = data.comparison?.trials ?? [];
   return results.filter(result => !trials.find(trial => trial.id === result.id)?.examples.includes(exampleId));
+}
+
+/** 아직 시험하지 않은 묶음. 마지막 묶음은 합격해야 마친 것으로 봐요. */
+export function remainingTrials(data: TrainData, results: ComparisonResult[]): TrainTrial[] {
+  const rule = data.comparison;
+  return rule ? rule.trials.filter(trial => !results.some(result =>
+    result.id === trial.id && (trial.id !== rule.finalTrial || result.report.success))) : [];
 }
 
 export function evaluateComparison(data: TrainData, results: ComparisonResult[], answer: number | null): boolean {

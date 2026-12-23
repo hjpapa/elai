@@ -112,6 +112,7 @@ export const ch6: Chapter = {
     },
     "data": {
       "intro": "연습용 날씨 기록으로 배워요.\n처음 보는 기록의 날씨를 예측해요.",
+      "goal": "그날은 맑았을까요, 비가 왔을까요?",
       "features": [
         "구름 양",
         "바람 세기",
@@ -390,7 +391,8 @@ export const ch6: Chapter = {
             "saveModel": false,
             "threshold": 1,
             "presetLabels": true,
-            "intro": "섬의 관측 연습 기록을 읽어요.\n그날 별똥별이 보였을까요?",
+            "intro": "섬의 관측 연습 기록으로 배워요.\n구름·달빛·바람을 함께 살펴봐요.",
+            "goal": "그날 별똥별이 보였을까요?",
             "hint": "새 기록과 비슷한 날에는\n별똥별을 보았는지 살펴봐요.",
             "explain": "이 모델은 연습 기록으로 예측해요.\n실제 밤하늘은 더 복잡해요."
           }
@@ -414,7 +416,8 @@ export const ch6: Chapter = {
       "robiPart": "predictModule"
     },
     "data": {
-      "intro": "구름·바람·습도 기록으로 비를 예측해요.\n예시 수만 바꾸며 시험해 봐요.",
+      "intro": "예시 수를 바꿔 가며 가르쳐요.\n같은 문제로 시험해 비교해요.",
+      "goal": "예시가 많으면 더 잘 맞힐까요?",
       "features": [
         "구름 양",
         "바람 세기",
@@ -700,7 +703,7 @@ export const ch6: Chapter = {
         "finalTrial": "amount12",
         "question": "이번 실험에서 알 수 있는 것은?",
         "choices": [
-          "고른 자료가 늘수록 더 잘 맞혔어요",
+          "바른 예시가 늘수록 더 잘 맞혔어요",
           "예시가 많으면 언제나 100%예요",
           "이름표가 틀려도 많기만 하면 돼요"
         ],

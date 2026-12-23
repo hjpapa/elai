@@ -1,31 +1,4 @@
 /* ── 나누기·묶기: 카드를 눌러 바구니에 담아요 ── */
-.sort-goal {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 0 0;
-  padding: 8px 12px;
-  background: var(--panel2);
-  border: 3px solid var(--line);
-  border-radius: 10px;
-}
-.sort-goal img {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
-}
-.sort-goal small {
-  display: block;
-  font-size: 14px;
-  color: var(--muted);
-}
-.sort-goal b {
-  font-family: var(--font-title);
-  font-size: 21px;
-  font-weight: normal;
-  color: var(--accent);
-}
 .sort-how {
   margin: 8px 0;
   font-size: 16px;
@@ -94,7 +67,7 @@
   box-shadow: 0 6px 0 var(--line);
   transform: translateY(-3px);
 }
-.sort-goal + .sort-baskets {
+.goal-board + .sort-baskets {
   margin-top: 10px;
 }
 .sort-baskets {
@@ -212,9 +185,6 @@
   color: #5b4b3c;
 }
 @media (max-width: 480px) {
-  .sort-goal { padding: 6px 8px; gap: 8px; }
-  .sort-goal img { width: 40px; height: 40px; }
-  .sort-goal b { font-size: 19px; }
   .sort-how { font-size: 15px; }
   .sort-card { flex-basis: 96px; min-height: 44px; padding: 6px 8px; font-size: 15px; }
   /* 좁은 바구니에서는 설명을 이름 아래 한 줄로 넓게 써요. */
