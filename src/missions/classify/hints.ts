@@ -1,6 +1,7 @@
 import type { ClassifyData, Point } from '../../data/schema';
 import { evaluateTree } from './evaluate';
 import { searchGrid } from './search';
+import { trayCards } from './baskets';
 
 /** 이미 고른 길이 어느 최단 경로로도 이어지지 않을 때만 다시 시작해요. */
 function pathHint(grid: string[], path: Point[], wave: number, attempts: number): string | null {
@@ -81,10 +82,10 @@ export function classifyHint(data: ClassifyData, groups: Record<string, string>,
     if (data.mode === 'balance') return '실제 기록과 같아졌어요.\n‘고친 자료 확인’을 눌러요.';
   }
   if (data.mode === 'sort' || data.mode === 'cluster') {
-    const left = data.cards.filter(card => !groups[card.id]).length;
-    if (left) return `묶음을 안 고른 카드가 ${left}장이에요.\n‘묶음을 골라요’를 눌러요.`;
+    const left = trayCards(data, groups).length;
+    if (left) return `아직 담지 않은 카드가 ${left}장이에요.\n카드를 누르고 바구니를 눌러요.`;
     if (data.mode === 'cluster' && new Set(Object.values(groups)).size === 1) {
-      return '모든 표본이 한 묶음에 있어요.\n높이와 점 수가 비슷한 것끼리 묶어요.';
+      return '모든 표본이 한 바구니에 있어요.\n높이와 점 수가 비슷한 것끼리 묶어요.';
     }
     return data.hint;
   }

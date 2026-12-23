@@ -37,7 +37,7 @@ it('나누기를 틀리면 장수만 따로 알려 주고, 다른 모드는 장�
   const selected = Object.fromEntries(d.cards.map(c => [c.id, c.group]));
   delete selected[d.cards[0].id];
   selected[d.cards[1].id] = 'other';
-  expect(misplacedNote(d, selected)).toBe('맞는 묶음에 없는 카드가 2장 있어요.');
+  expect(misplacedNote(d, selected)).toBe('바구니가 맞지 않는 카드가 2장 있어요.');
   expect(misplacedNote({ ...d, mode: 'cluster' }, selected)).toBeNull();
 });
 

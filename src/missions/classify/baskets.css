@@ -1,0 +1,227 @@
+/* ── 나누기·묶기: 카드를 눌러 바구니에 담아요 ── */
+.sort-goal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  background: var(--panel2);
+  border: 3px solid var(--line);
+  border-radius: 10px;
+}
+.sort-goal img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.sort-goal small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+.sort-goal b {
+  font-family: var(--font-title);
+  font-size: 21px;
+  font-weight: normal;
+  color: var(--accent);
+}
+.sort-how {
+  margin: 8px 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.sort-how.picked {
+  color: var(--accent);
+}
+.sort-how.nudge {
+  color: var(--orange);
+}
+.sort-tray {
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 3px dashed var(--panel3);
+  border-radius: 12px;
+}
+.sort-tray.ready {
+  border-color: var(--accent);
+}
+.sort-tray-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.sort-tray-head b {
+  font-weight: normal;
+}
+.sort-tray-head:last-child {
+  margin-bottom: 0;
+}
+.sort-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sort-card {
+  flex: 1 1 140px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.35;
+  color: #2a2520;
+  background: #fbf6e9;
+  border: 3px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--line);
+  cursor: pointer;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  transition: transform 0.12s ease-out;
+}
+/* 고른 카드만 들어 올려요(확인하기 전이라 맞고 틀림은 보여 주지 않아요). */
+.sort-card[aria-pressed='true'] {
+  background: #ffe69a;
+  border-color: var(--accent);
+  box-shadow: 0 6px 0 var(--line);
+  transform: translateY(-3px);
+}
+.sort-goal + .sort-baskets {
+  margin-top: 10px;
+}
+.sort-baskets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sort-basket {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  background: var(--panel2);
+  border: 3px solid var(--line);
+  border-radius: 12px;
+}
+.sort-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 8px;
+  text-align: left;
+  font-family: var(--font-body);
+  color: var(--text);
+  background: var(--panel3);
+  border: 3px solid var(--line);
+  border-radius: 10px;
+}
+.sort-drop {
+  cursor: pointer;
+}
+.sort-head img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.sort-name {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.sort-name b,
+.sort-name small {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.sort-name b {
+  font-family: var(--font-title);
+  font-size: 18px;
+  font-weight: normal;
+  color: var(--accent);
+}
+.sort-name small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.sort-count {
+  flex: none;
+  font-size: 15px;
+  color: var(--muted);
+}
+.sort-basket.ready .sort-drop {
+  border-color: var(--accent);
+  border-style: dashed;
+  animation: sort-ready 0.9s ease-in-out infinite alternate;
+}
+@keyframes sort-ready {
+  from { background: var(--panel3); }
+  to { background: #55618a; }
+}
+/* 바구니 안의 카드는 글 길이만큼만 차지해서 나란히 쌓여요. */
+.sort-basket .sort-card {
+  flex: 0 1 auto;
+  min-height: 40px;
+  padding: 6px 8px;
+  font-size: 15px;
+}
+.sort-empty {
+  margin: 0;
+  padding: 8px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+  border: 2px dashed var(--panel3);
+  border-radius: 8px;
+}
+.sort-reasons {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sort-reasons li {
+  padding: 6px 10px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  color: #2a2520;
+  background: #fbf6e9;
+  border: 3px solid var(--line);
+  border-radius: 10px;
+}
+.sort-reasons li b {
+  display: block;
+  font-weight: normal;
+  font-family: var(--font-title);
+}
+.sort-reasons li div {
+  font-size: 15px;
+  color: #5b4b3c;
+}
+@media (max-width: 480px) {
+  .sort-goal { padding: 6px 8px; gap: 8px; }
+  .sort-goal img { width: 40px; height: 40px; }
+  .sort-goal b { font-size: 19px; }
+  .sort-how { font-size: 15px; }
+  .sort-card { flex-basis: 96px; min-height: 44px; padding: 6px 8px; font-size: 15px; }
+  /* 좁은 바구니에서는 설명을 이름 아래 한 줄로 넓게 써요. */
+  .sort-head { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 6px; min-height: 48px; padding: 4px 6px; }
+  .sort-name { display: contents; }
+  .sort-name small { grid-column: 1 / -1; grid-row: 2; }
+  .sort-head img { width: 34px; height: 34px; }
+  .sort-name b { font-size: 16px; }
+  .sort-name small { font-size: 13px; }
+}

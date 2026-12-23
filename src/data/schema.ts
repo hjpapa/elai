@@ -250,8 +250,11 @@ export interface ClassifyData {
   initialCounts?: Record<string, number>;
   mode: 'tree' | 'sort' | 'cluster' | 'table' | 'binary' | 'pixels' | 'search' | 'balance';
   intro: string;
+  /** 나누기·묶기: 무엇을 알려고 나누는지(한 줄). 미션 NPC 그림과 함께 '알고 싶은 것'으로 보여 줘요. */
+  goal?: string;
   cards: { id: string; label: string; group: string; features: string[]; /** 나누기 성공 뒤 보는 까닭 */ reason?: string }[];
-  groups: { id: string; label: string }[];
+  /** note: 나누기·묶기 바구니 이름 아래 짧은 설명(한 줄) */
+  groups: { id: string; label: string; note?: string }[];
   questions?: { id: string; label: string; feature: string }[];
   maxQuestions?: number;
   hint: string;

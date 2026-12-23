@@ -1,8 +1,12 @@
 import { showMissionMessage } from '../core/feedback';
 import { evaluateSearch, searchGrid } from './search';
 import { classifyHint } from './hints';
+import { basketCards, placeCard, trayCards } from './baskets';
+import './baskets.css';
 import type { Point, ClassifyData } from '../../data/schema';
+import { NPCS } from '../../data/npcs';
 import { clear, h, lines } from '../../ui/dom';
+import { pxImg } from '../../ui/icons';
 import type { MissionContext, MissionEngine } from '../core/types';
 import { hasSortReasons, misplacedNote, evaluateBinary, evaluatePixels, evaluateGroups, evaluateTable, evaluateTree } from './evaluate';
 
@@ -19,6 +23,10 @@ export class ClassifyMission implements MissionEngine {
   private message = '';
   /** 나누기에서 마지막으로 확인한 결과의 장수 안내 */
   private note: string | null = null;
+  /** 나누기·묶기에서 지금 고른 카드 */
+  private picked: string | null = null;
+  /** 카드를 고르지 않고 바구니를 눌렀어요(다음 동작까지 안내를 바꿔요) */
+  private nudge = false;
   mount(ctx: MissionContext): void {
     if (ctx.mission.kind !== 'classify' || !ctx.mission.data) return;
     this.ctx = ctx; this.data = ctx.mission.data; this.counts = { ...this.data.initialCounts }; this.render();
@@ -26,6 +34,8 @@ export class ClassifyMission implements MissionEngine {
   private render(): void {
     const d = this.data, root = this.ctx.root;
     const focusedLabel = document.activeElement?.getAttribute('aria-label');
+    // 카드를 하나 옮길 때마다 다시 그려요. 읽던 자리가 맨 위로 튀지 않게 해요.
+    const scrolled = root.scrollTop;
     clear(root);
     root.append(h('div', { class: 'mission-intro' }, ...lines(d.intro)));
     if (d.mode === 'search') {
@@ -108,24 +118,67 @@ export class ClassifyMission implements MissionEngine {
       const leaves = tree.leaves.length ? tree.leaves : [{ path: ['시작'], cards: d.cards }];
       for (const leaf of leaves) root.append(h('div', { class: 'card', style: 'cursor:default;overflow-wrap:anywhere' },
         h('b', {}, leaf.path.join(' → ')), h('div', {}, leaf.cards.map(c => c.label).join(' · '))));
-    } else {
-      root.append(h('p', {}, d.mode === 'cluster' ? '이름표 없이 비슷한 카드끼리 묶어요.' : '카드에 알맞은 이름표를 골라요.'));
-      for (const card of d.cards) {
-        const select = h('select', { 'aria-label': card.label + ' 묶음', style: 'max-width:100%;min-height:44px', onchange: (event: Event) => {
-          this.groups[card.id] = (event.target as HTMLSelectElement).value;
-          if (this.message || this.note) { this.message = ''; this.note = null; this.render(); }
-        } },
-          h('option', { value: '' }, '묶음을 골라요'), ...d.groups.map(g => h('option', { value: g.id }, g.label)));
-        select.value = this.groups[card.id] ?? '';
-        root.append(h('div', { class: 'card', style: 'cursor:default' }, h('label', {}, card.label, h('br'), select)));
-      }
-    }
+    } else this.renderBaskets(root);
     if (this.note) root.append(h('p', { class: 'muted', role: 'status' }, this.note));
     showMissionMessage(root, this.message);
     root.append(h('div', { class: 'row end' },
       h('button', { class: 'btn', onclick: () => { this.hints++; this.message = this.nextStep(); this.render(); } }, '힌트'),
       h('button', { class: 'btn primary', 'aria-label': d.mode === 'search' ? '고른 길 확인' : d.mode === 'balance' ? '고친 자료 확인' : '나눈 결과 확인', onclick: () => this.verify() }, d.mode === 'search' ? '고른 길 확인' : d.mode === 'balance' ? '고친 자료 확인' : '나눈 결과 확인')));
-    if (focusedLabel) [...root.querySelectorAll<HTMLElement>('[aria-label]')].find(el => el.getAttribute('aria-label') === focusedLabel)?.focus();
+    root.scrollTop = scrolled;
+    if (focusedLabel) [...root.querySelectorAll<HTMLElement>('[aria-label]')].find(el => el.getAttribute('aria-label') === focusedLabel)?.focus({ preventScroll: true });
+  }
+  /** 나누기·묶기: 카드를 누른 뒤 바구니를 눌러 담아요. 확인하기 전에는 맞고 틀림을 보여 주지 않아요. */
+  private renderBaskets(root: HTMLElement): void {
+    const d = this.data, picked = d.cards.find(c => c.id === this.picked);
+    const goal = this.goalBoard();
+    if (goal) root.append(goal);
+    const how = picked ? `고른 카드: ${picked.label}\n담을 바구니를 눌러요.`
+      : this.nudge ? '먼저 담을 카드를 눌러요.\n그다음 바구니를 눌러요.'
+      : d.mode === 'cluster' ? '비슷한 카드끼리 같은 바구니에 담아요.\n카드를 누르고 바구니를 눌러요.'
+      : '카드를 누르고, 담을 바구니를 눌러요.';
+    root.append(h('p', { class: 'sort-how' + (picked ? ' picked' : this.nudge ? ' nudge' : ''), role: 'status' }, ...lines(how)));
+    const tray = trayCards(d, this.groups), takeOut = !!picked && !!this.groups[picked.id];
+    root.append(h('section', { class: 'sort-tray' + (takeOut ? ' ready' : ''), 'aria-label': '아직 담지 않은 카드' },
+      h('div', { class: 'sort-tray-head' },
+        h('b', {}, tray.length ? `아직 담지 않은 카드 ${tray.length}장` : '카드를 모두 담았어요.'),
+        takeOut ? h('button', { class: 'btn small', 'aria-label': '바구니에서 빼기', onclick: () => this.place(null) }, '바구니에서 빼기') : null),
+      tray.length ? h('div', { class: 'sort-cards' }, ...tray.map(c => this.cardTile(c))) : null));
+    const baskets = h('div', { class: 'sort-baskets' });
+    for (const g of d.groups) {
+      const inside = basketCards(d, this.groups, g.id);
+      baskets.append(h('section', { class: 'sort-basket' + (picked && this.groups[picked.id] !== g.id ? ' ready' : '') },
+        h('button', { class: 'sort-head sort-drop', 'aria-label': `‘${g.label}’ 바구니에 담기`, onclick: () => this.place(g.id) },
+          ...this.basketHead(g, inside.length)),
+        inside.length ? h('div', { class: 'sort-cards' }, ...inside.map(c => this.cardTile(c)))
+          : h('p', { class: 'sort-empty' }, '비어 있어요')));
+    }
+    root.append(baskets);
+  }
+  /** 무엇을 알려고 나누는지 미션 NPC와 함께 보여 줘요. */
+  private goalBoard(): HTMLElement | null {
+    if (!this.data.goal) return null;
+    const npc = this.ctx.mission.npc ? NPCS[this.ctx.mission.npc] : undefined;
+    const face = npc ? this.ctx.icon(npc.sprite) : '';
+    return h('div', { class: 'sort-goal' }, face ? pxImg(face, 48, npc?.name ?? '') : null,
+      h('div', {}, h('small', {}, '알고 싶은 것'), h('b', {}, this.data.goal)));
+  }
+  private basketHead(group: ClassifyData['groups'][number], count: number): HTMLElement[] {
+    return [pxImg(this.ctx.icon('prop-sort-basket', count ? 1 : 0), 44),
+      h('span', { class: 'sort-name' }, h('b', {}, group.label), group.note ? h('small', {}, group.note) : null),
+      h('span', { class: 'sort-count' }, count + '장')];
+  }
+  private cardTile(card: ClassifyData['cards'][number]): HTMLButtonElement {
+    const on = this.picked === card.id;
+    return h('button', { class: 'sort-card', 'aria-label': card.label, 'aria-pressed': on ? 'true' : 'false', onclick: () => {
+      this.picked = on ? null : card.id; this.nudge = false; this.render();
+    } }, card.label);
+  }
+  /** 고른 카드를 바구니에 담아요. group이 null이면 바구니에서 빼요. */
+  private place(group: string | null): void {
+    if (!this.picked) { this.nudge = true; this.render(); return; }
+    this.groups = placeCard(this.groups, this.picked, group);
+    this.picked = null; this.nudge = false; this.message = ''; this.note = null;
+    this.render();
   }
   private nextStep(): string {
     return classifyHint(this.data, this.groups, this.counts, this.path, this.wave, this.attempts, this.questions);
@@ -148,12 +201,17 @@ export class ClassifyMission implements MissionEngine {
       showMissionMessage(root, '');
       const title = h('h3', { tabindex: '-1' }, '이렇게 나눈 까닭이에요');
       root.append(title);
+      const goal = this.goalBoard();
+      if (goal) root.append(goal);
+      const baskets = h('div', { class: 'sort-baskets' });
       for (const group of this.data.groups) {
         const cards = this.data.cards.filter(card => card.group === group.id);
-        root.append(h('section', {}, h('h4', {}, group.label), h('ul', {}, ...cards.map(card =>
-          h('li', {}, h('b', {}, card.label), card.reason ? h('div', {}, ...lines(card.reason)) : null)))));
+        baskets.append(h('section', { class: 'sort-basket' }, h('div', { class: 'sort-head' }, ...this.basketHead(group, cards.length)),
+          h('ul', { class: 'sort-reasons' }, ...cards.map(card =>
+            h('li', {}, h('b', {}, card.label), card.reason ? h('div', {}, ...lines(card.reason)) : null)))));
       }
-      root.append(h('button', { class: 'btn primary', onclick: finish }, '완료하기'));
+      root.append(baskets, h('button', { class: 'btn primary', onclick: finish }, '완료하기'));
+      root.scrollTop = 0;
       title.focus();
       return;
     }
