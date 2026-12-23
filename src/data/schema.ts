@@ -320,9 +320,16 @@ export interface NextWordData {
 }
 export interface FactCheckData {
   intro: string;
+  /** 무엇을 알려고 확인하는지(한 줄). 미션 NPC 그림과 함께 '알고 싶은 것'으로 보여 줘요. */
+  goal?: string;
   sources: { id: string; title: string; text: string }[];
-  /** source는 근거 자료 id예요. 'none'이면 어느 자료에서도 찾을 수 없는 말이에요(모든 자료를 읽어야 고를 수 있어요). */
-  claims: { id: string; text: string; source: string; choices: string[]; answer: number; visual?: { key: string; frame?: number; caption: string }; /** asks가 있을 때 이 문장이 나온 답 */ ask?: string }[];
+  /**
+   * source는 근거 자료 id예요. 'none'이면 어느 자료에서도 찾을 수 없는 말이에요(모든 자료를 읽어야 고를 수 있어요).
+   * asks가 없으면 첫 보기는 모든 문장에서 '그대로 두기'이고, 나머지는 고친 문장이에요.
+   */
+  claims: { id: string; text: string; source: string; choices: string[]; answer: number; visual?: { key: string; frame?: number; caption: string }; /** asks가 있을 때 이 문장이 나온 답 */ ask?: string; /** 힌트가 자료에서 찾아보라고 알려 주는 문장 속 낱말 */ look?: string }[];
+  /** 판단 보기마다 문장 목록에 붙일 짧은 이름(asks가 있을 때) */
+  tags?: string[];
   /** 같은 질문을 두 가지로 부탁해 받은 답들. 문장(claims)을 ask로 묶어 답마다 보여 줘요. */
   asks?: { id: string; label: string; prompt: string }[];
   /** 두 답을 비교하는 마지막 질문 */

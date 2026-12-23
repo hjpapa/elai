@@ -4,6 +4,23 @@ export interface FactCheckAnswer { choice: number; source: string }
 
 /** 어느 자료에서도 찾을 수 없는 말의 근거 값 */
 export const NO_SOURCE = 'none';
+/** 근거로 '어느 자료에도 없어요'를 고르면 함께 정해지는 판단 */
+export const ABSENT = '자료에 없는 말이에요';
+
+type Claim = FactCheckData['claims'][number];
+
+/** 화면에 보이는 차례. 두 답 비교면 답마다 묶어요(문장 번호도 이 차례예요). */
+export function orderedClaims(data: FactCheckData): Claim[] {
+  return data.asks?.flatMap(ask => data.claims.filter(claim => claim.ask === ask.id)) ?? data.claims;
+}
+/** 자료에 없는 말을 고를 수 있는 미션인지 */
+export function allowsNone(data: FactCheckData): boolean {
+  return !!data.asks || data.claims.some(claim => claim.source === NO_SOURCE);
+}
+/** 판단과 근거를 모두 고른 문장인지 */
+export function answered(answer: FactCheckAnswer | undefined): boolean {
+  return !!answer && answer.choice >= 0 && !!answer.source;
+}
 
 function validAsks(data: FactCheckData): boolean {
   const asks = data.asks;
@@ -34,8 +51,6 @@ export function evaluateFactCheck(
   return data.claims.every(claim => claimRight(data, claim, answers[claim.id], readSources));
 }
 
-type Claim = FactCheckData['claims'][number];
-
 /** 문장 하나: 판단이 맞고, 근거 자료를 열어 보고 맞게 골랐는지(자료에 없는 말은 자료를 모두 읽은 뒤에만 맞아요) */
 export function claimRight(data: FactCheckData, claim: Claim, answer: FactCheckAnswer | undefined, readSources: readonly string[]): boolean {
   const grounded = claim.source === NO_SOURCE
@@ -43,6 +58,12 @@ export function claimRight(data: FactCheckData, claim: Claim, answer: FactCheckA
     : data.sources.some(source => source.id === claim.source) && answer?.source === claim.source && readSources.includes(claim.source);
   return !!answer && Number.isInteger(claim.answer) && claim.answer >= 0 && claim.answer < claim.choices.length
     && Number.isInteger(answer.choice) && answer.choice === claim.answer && grounded;
+}
+
+/** 틀린 문장에서 다시 볼 곳이 근거 자료인지 판단인지(맞으면 null). 확인한 뒤에만 알려 줘요. */
+export function wrongPart(data: FactCheckData, claim: Claim, answer: FactCheckAnswer | undefined, readSources: readonly string[]): 'source' | 'choice' | null {
+  if (claimRight(data, claim, answer, readSources)) return null;
+  return answer?.source === claim.source ? 'choice' : 'source';
 }
 
 /**
@@ -56,7 +77,7 @@ export function newlyAnswered(
   counted: ReadonlySet<string>,
 ): { id: string; right: boolean; unsupported: boolean }[] {
   return data.claims
-    .filter(claim => !counted.has(claim.id) && (answers[claim.id]?.choice ?? -1) >= 0 && !!answers[claim.id]?.source)
+    .filter(claim => !counted.has(claim.id) && answered(answers[claim.id]))
     .map(claim => ({ id: claim.id, right: claimRight(data, claim, answers[claim.id], readSources), unsupported: claim.source === NO_SOURCE }));
 }
 
@@ -76,7 +97,19 @@ export function factCheckProblems(data: FactCheckData): string[] {
     if (!claim.text.trim()) problems.push(`${claim.id}: 문장이 비어 있어요.`);
     if (claim.source !== NO_SOURCE && !sources.has(claim.source)) problems.push(`${claim.id}: 근거 자료가 없어요.`);
     if (!validQuestion({ q: claim.text, choices: claim.choices, answer: claim.answer })) problems.push(`${claim.id}: 보기와 답을 살펴요.`);
+    // '어느 자료에도 없어요' 하나로 근거와 판단이 함께 정해져서, 둘이 어긋나면 풀 수 없어요.
+    const absent = claim.choices.indexOf(ABSENT);
+    if (allowsNone(data) && absent < 0) problems.push(`${claim.id}: 보기에 '${ABSENT}'가 있어야 해요.`);
+    if ((claim.source === NO_SOURCE) !== (absent >= 0 && claim.answer === absent)) problems.push(`${claim.id}: 자료에 없는 말은 근거와 판단이 함께 없는 말이어야 해요.`);
+    if (claim.look !== undefined) {
+      const look = claim.look, has = (text: string | undefined) => !!look && !!text?.includes(look);
+      const found = data.sources.filter(s => has(s.title) || has(s.text)).map(s => s.id);
+      if (!has(claim.text) && !has(claim.visual?.caption)) problems.push(`${claim.id}: 찾아볼 낱말이 문장에 없어요.`);
+      if (claim.source === NO_SOURCE ? found.length > 0 : !found.includes(claim.source)) problems.push(`${claim.id}: 찾아볼 낱말이 근거 자료와 맞지 않아요.`);
+    }
   }
+  if (data.tags && data.claims.some(c => c.choices.length !== data.tags?.length)) problems.push('판단의 짧은 이름 수가 보기 수와 달라요.');
+  if (!data.asks && new Set(data.claims.map(c => c.choices[0])).size > 1) problems.push('첫 보기는 모든 문장에서 같은 글(그대로 두기)이어야 해요.');
   if (data.asks) {
     if (!validAsks(data)) problems.push('두 답은 서로 다른 id로 두 개 이상이고, 문장마다 어느 답인지 적어요.');
     if (data.asks.some(a => !a.label.trim() || !a.prompt.trim())) problems.push('부탁의 이름이나 글이 비어 있어요.');

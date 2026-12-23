@@ -3,6 +3,7 @@ import { getMission } from '../src/data/chapters';
 import { clarifyPicture } from '../src/data/chapters/ch7More';
 import type { FactCheckData } from '../src/data/schema';
 import { factCheckHint } from '../src/missions/factCheck/hints';
+import { currentStep, type Answers } from '../src/missions/factCheck/view';
 import { evaluatePrompt } from '../src/missions/prompt/evaluate';
 import { clarifyHint, markHint, promptRetryHint } from '../src/missions/prompt/hints';
 
@@ -46,23 +47,34 @@ describe('주문서에서 막힌 단계 안내', () => {
   });
 });
 
+/** 자료를 다 읽고 문장을 확인하는 중(comparing이면 마지막 비교)의 힌트 */
+function hintAt(d: FactCheckData, answers: Answers, read: string[], submitted: boolean, comparing = false, picked: string | null = null): string {
+  const step = currentStep(d, { answers, started: true, picked, finding: false, comparing });
+  return factCheckHint(d, { step, answers, read, submitted });
+}
+
 describe('자료 확인에서 막힌 단계 안내', () => {
-  it('고른 근거가 비어 있거나 아직 안 읽은 자료면 해당 문장을 짚어요', () => {
-    const d = facts('ch8-p3-m1');
-    const answers = complete(d);
-    const read = [d.sources[0].id];
-    expect(factCheckHint(d, answers, read, null, true)).toContain('문장 2에서 고른 자료');
-    answers[d.claims[1].id].source = '';
-    expect(factCheckHint(d, answers, read, null, true)).toContain('문장 2의 근거');
+  it('자료를 덜 읽었으면 남은 장수를, 다 읽었으면 지금 문장에서 할 일을 짚어요', () => {
+    const d = facts('ch8-p3-m1'), read = d.sources.map(s => s.id), answers = complete(d);
+    const start = { step: currentStep(d, { answers: {}, started: false, picked: null, finding: false, comparing: false }), answers: {}, submitted: false };
+    expect(factCheckHint(d, { ...start, read: [] })).toContain('먼저 자료를');
+    expect(factCheckHint(d, { ...start, read: read.slice(0, 1) })).toContain('안 읽은 자료가 3장');
+    expect(factCheckHint(d, { ...start, read })).toContain('모두 펼쳤어요');
+    const second = d.claims[1];
+    answers[second.id] = { choice: -1, source: '' };
+    expect(hintAt(d, answers, read, false)).toContain(`‘${second.look}’`);
+    answers[second.id].source = second.source;
+    expect(hintAt(d, answers, read, false)).toContain('번갈아 읽어요');
   });
 
   it('자료를 모두 읽어야 없는 말을 고를 수 있고, 비교 문제만 남으면 그곳으로 안내해요', () => {
     const d = facts('ch7-boss-m1');
     const read = d.sources.map(s => s.id);
     const answers = complete(d);
-    expect(factCheckHint(d, answers, read.slice(1), null, false)).toContain('안 읽은 자료가 1개');
-    expect(factCheckHint(d, answers, read, null, true)).toContain('비교 질문');
-    expect(factCheckHint(d, answers, read, d.compare!.answer + 1, true)).toContain('마지막 비교');
+    expect(hintAt(d, answers, read.slice(1), false)).toContain('안 읽은 자료가 1장');
+    expect(hintAt(d, answers, read.slice(1), false)).toContain('없는 말');
+    expect(hintAt(d, answers, read, false, true)).toContain('두 답에 붙은 표시');
+    expect(hintAt(d, answers, read, true, true)).toContain('둘째 답');
   });
 
   it('제출 뒤에만 실제 화면 순서로 다시 볼 문장을 짚고 정답 자료는 숨겨요', () => {
@@ -71,8 +83,8 @@ describe('자료 확인에서 막힌 단계 안내', () => {
     const answers = complete(d);
     d = { ...d, claims: [...d.claims.slice(4), ...d.claims.slice(0, 4)] };
     answers.paper.choice = 0;
-    expect(factCheckHint(d, answers, read, d.compare!.answer, false)).toBe(d.hint);
-    const hint = factCheckHint(d, answers, read, d.compare!.answer, true);
+    expect(hintAt(d, answers, read, false)).toBe(d.hint);
+    const hint = hintAt(d, answers, read, true);
     expect(hint).toContain('문장 3');
     for (const s of d.sources) expect(hint).not.toContain(s.title);
   });

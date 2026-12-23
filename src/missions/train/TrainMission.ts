@@ -1,5 +1,6 @@
 import { showMissionMessage } from '../core/feedback';
-import { goalBoard } from '../core/goalBoard';
+import { missionTop } from '../core/goalBoard';
+import { keepFocus, stepCard, type StepParts } from '../core/stepCard';
 import type { ClassificationModel, TrainData, TrainTrial } from '../../data/schema';
 import { app } from '../../game/app';
 import { clear, h, lines } from '../../ui/dom';
@@ -145,25 +146,18 @@ export class TrainMission implements MissionEngine {
   // ── 화면 ──
   /** show: 휴대폰처럼 긴 화면에서도 할 일 칸이 보이게 옮겨요. */
   private render(show = false): void {
-    const root = this.ctx.root, d = this.data;
-    const active = document.activeElement instanceof HTMLElement && root.contains(document.activeElement) ? document.activeElement : null;
-    const focus = active?.getAttribute('aria-label'), inStep = !!active?.closest('.learn-step');
-    const scrolled = root.scrollTop;
+    const root = this.ctx.root, d = this.data, refocus = keepFocus(root), scrolled = root.scrollTop;
     clear(root);
     const test = this.report && !this.target && !this.comparing ? d.tests.find(t => t.id === this.viewing) : undefined;
     const why = test && this.model ? testReason(d, this.model, test.features) : null;
-    const goal = goalBoard(this.ctx, d.goal);
-    root.append(h('div', { class: 'learn-top' }, h('div', { class: 'mission-intro' }, ...lines(d.intro)), goal),
+    root.append(missionTop(this.ctx, d.intro, d.goal, this.comparing),
       h('div', { class: 'learn' + (this.onBoard ? ' on-board' : '') + (d.comparison ? ' compare' : '') },
         this.trialBars(), this.step(why),
         h('div', { class: 'learn-examples' }, ...(this.onBoard ? this.board(why) : this.records(why)))));
     showMissionMessage(root, this.message);
     root.scrollTop = scrolled;
-    const again = focus ? [...root.querySelectorAll<HTMLElement>('button[aria-label]')].find(el => el.getAttribute('aria-label') === focus) : undefined;
-    // 누른 단추가 사라졌으면 다음 할 일 단추로 가요(힌트 단추에 초점이 가면 Enter 한 번에 힌트가 쓰여요).
-    const next = inStep ? root.querySelector<HTMLElement>('.learn-step > .btn') ?? root.querySelector<HTMLElement>('.learn-step > :not(.learn-head) button') : null;
-    (again ?? next)?.focus({ preventScroll: true });
-    if (show) root.querySelector('.learn-step')?.scrollIntoView({ block: 'nearest' });
+    refocus();
+    if (show) root.querySelector('.step-card')?.scrollIntoView({ block: 'nearest' });
   }
 
   /** 무엇을 가르칠지 고르는 단추. 시험하면 단추가 그대로 정확도 막대가 돼요. */
@@ -181,15 +175,11 @@ export class TrainMission implements MissionEngine {
       })));
   }
 
-  /** 지금 할 일 한 가지. 힌트와 저장 단추도 여기에 있어서 화면을 오르내리지 않아요. */
+  /** 지금 할 일 한 가지. 저장 단추도 여기에 있어요. */
   private step(why: TestReason | null): HTMLElement {
     const target = this.target;
-    const [title, ...body] = target ? this.labelStep(target) : !this.model ? this.learnStep() : !this.report ? this.testStep(this.model)
-      : this.comparing ? this.compareStep() : this.resultStep(this.model, this.report, why);
-    return h('section', { class: 'learn-step' },
-      h('div', { class: 'learn-head' }, h('h3', { role: 'status' }, title),
-        h('button', { class: 'btn', 'aria-label': '힌트', onclick: () => this.hint() }, '힌트')),
-      ...body);
+    return stepCard(target ? this.labelStep(target) : !this.model ? this.learnStep() : !this.report ? this.testStep(this.model)
+      : this.comparing ? this.compareStep() : this.resultStep(this.model, this.report, why), () => this.hint());
   }
   private action(text: string, run: () => void, disabled = false): HTMLElement {
     return h('button', { class: 'btn primary', disabled, onclick: run }, text);
@@ -201,7 +191,7 @@ export class TrainMission implements MissionEngine {
       this.ctx.finish({ success: true, stars: this.attempts <= expected ? 3 : this.attempts <= expected + 2 ? 2 : 1, attempts: this.attempts, hints: this.hints });
     });
   }
-  private labelStep(id: string): (string | HTMLElement)[] {
+  private labelStep(id: string): StepParts {
     const d = this.data, index = d.examples.findIndex(e => e.id === id), sample = d.examples[index];
     const now = this.selected[id];
     const left = Object.values(this.choices()).filter(label => !label).length;
@@ -212,7 +202,7 @@ export class TrainMission implements MissionEngine {
       }, samplePic(d, this.ctx.icon, l.id, 48), h('b', {}, l.label), l.note ? h('small', {}, l.note) : null))),
       h('p', { class: 'muted' }, left ? `이름표가 없는 예시가 ${left}개 있어요.` : '다른 이름표를 누르면 바뀌어요.')];
   }
-  private learnStep(): (string | HTMLElement)[] {
+  private learnStep(): StepParts {
     const count = this.included.size, swapped = Object.keys(this.trial?.wrongLabels ?? {}).length;
     const text = swapped ? `이름표 ${swapped}개를 일부러 바꿔 붙였어요.\n그래도 잘 배울까요?`
       : this.data.comparison ? `이름표가 있는 예시 ${count}개를\n로비에게 보여 줘요.`
@@ -220,15 +210,15 @@ export class TrainMission implements MissionEngine {
     return ['로비에게 가르치기', h('p', {}, ...lines(text)), ...(this.data.presetLabels ? [] : [h('p', { class: 'muted' }, '예시를 누르면 이름표를 고칠 수 있어요.')]),
       this.action('학습하기', () => this.learn(), !count)];
   }
-  private testStep(model: ClassificationModel): (string | HTMLElement)[] {
+  private testStep(model: ClassificationModel): StepParts {
     const near = Math.min(model.k, model.samples.length);
     return [`로비가 예시 ${model.samples.length}개를 배웠어요`,
       h('p', {}, ...lines(`새 예시와 ${this.closeWord} 예시 ${near}개를 찾아\n많은 쪽 이름표로 답해요.`)), this.testChips(null),
       this.action('새 예시로 시험', () => this.test())];
   }
-  private resultStep(model: ClassificationModel, report: TrainingReport, why: TestReason | null): (string | HTMLElement)[] {
+  private resultStep(model: ClassificationModel, report: TrainingReport, why: TestReason | null): StepParts {
     const d = this.data, right = report.rows.filter(row => row.correct).length;
-    const out: (string | HTMLElement)[] = [`새 예시 ${report.rows.length}개 중 ${right}개를 맞혔어요`,
+    const out: StepParts = [`새 예시 ${report.rows.length}개 중 ${right}개를 맞혔어요`,
       h('p', { class: 'learn-score' }, h('span', {}, `정확도(맞힌 비율) ${Math.round(report.accuracy * 100)}%`), h('small', {}, '새 예시를 누르면 까닭이 보여요.')), this.testChips(report)];
     if (why) out.push(this.reason(report, why));
     if (!d.comparison) {
@@ -242,7 +232,7 @@ export class TrainMission implements MissionEngine {
         : this.action('막대 비교하기', () => { this.comparing = true; this.message = ''; this.render(true); }));
     return out;
   }
-  private compareStep(): (string | HTMLElement)[] {
+  private compareStep(): StepParts {
     const rule = this.data.comparison;
     if (!rule) return [''];
     const final = this.trials.find(t => t.id === rule.finalTrial), answer = this.comparisonAnswer;

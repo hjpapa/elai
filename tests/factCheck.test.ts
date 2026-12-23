@@ -84,7 +84,7 @@ const right: Record<string, FactCheckAnswer> = Object.fromEntries(asked.claims.m
 const all = ['ledger', 'map'];
 
 describe('두 부탁의 답을 자료와 비교하기', () => {
-  it('자료에 없는 말은 모든 자료를 읽은 뒤 "찾을 수 없어요"로 골라야 해요', () => {
+  it('자료에 없는 말은 모든 자료를 읽은 뒤 "어느 자료에도 없어요"로 골라야 해요', () => {
     expect(evaluateFactCheck(asked, right, all, 0)).toBe(true);
     expect(evaluateFactCheck(asked, right, ['ledger'], 0)).toBe(false);
     expect(evaluateFactCheck(asked, { ...right, 'p-paint': { choice: 2, source: 'ledger' } }, all, 0)).toBe(false);

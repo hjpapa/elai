@@ -1,0 +1,38 @@
+/* ── 할 일 칸: 지금 할 일 한 가지와 힌트 단추 ── */
+.step-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--panel2);
+  border: 3px solid var(--line);
+  border-radius: 12px;
+}
+.step-card > .btn {
+  width: 100%;
+}
+.step-card p,
+.step-card h3 {
+  margin: 0;
+  word-break: keep-all;
+}
+.step-card h3 {
+  font-family: var(--font-title);
+  font-size: 19px;
+  font-weight: normal;
+  color: var(--accent);
+}
+.step-card .muted {
+  font-size: 15px;
+}
+.step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.step-head .btn {
+  flex: none;
+}
+@media (max-width: 480px) {
+  .step-card { padding: 8px 10px; }
+}

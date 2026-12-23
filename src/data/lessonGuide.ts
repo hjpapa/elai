@@ -357,7 +357,7 @@ export const LESSON_GUIDE: LessonChapterGuide[] = [
       {
         part: "ch8-p3",
         opening: ["축제 포스터가 사진이라는 소문이 나면 무엇부터 찾아볼까요?"],
-        closing: ["원본과 제작 기록 중 어떤 부분이 판단에 도움이 되었나요?"],
+        closing: ["그림을 만든 기록의 어떤 말이 판단에 도움이 되었나요?"],
         watch: "그림이 선명하거나 많이 공유됐다는 사실을 제작 근거로 여기지 않는지 봐요."
       },
       {

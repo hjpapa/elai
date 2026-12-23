@@ -1,12 +1,4 @@
 /* ── 로비 가르치기: 예시 그림판·막대 카드와 할 일 칸 ── */
-.learn-top {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.learn-top .goal-board {
-  margin: 0;
-}
 .learn {
   --l0: #f2c94c;
   --l1: #7aa7f0;
@@ -44,15 +36,13 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
 }
-.learn-trials h3,
-.learn-step h3 {
+.learn-trials h3 {
   font-family: var(--font-title);
   font-size: 19px;
   font-weight: normal;
   color: var(--accent);
 }
-.learn-trials .muted,
-.learn-step .muted {
+.learn-trials .muted {
   font-size: 15px;
 }
 .learn-trial {
@@ -84,27 +74,7 @@
   border-color: var(--accent);
 }
 
-/* 지금 할 일 한 가지 */
-.learn-step {
-  display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  background: var(--panel2);
-  border: 3px solid var(--line);
-  border-radius: 12px;
-}
-.learn-step > .btn {
-  width: 100%;
-}
-.learn-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.learn-head .btn {
-  flex: none;
-}
+/* 할 일 칸: 이름표를 붙일 예시 */
 .learn-subject {
   display: flex;
   align-items: center;
@@ -556,12 +526,6 @@ button.learn-record {
 }
 
 @media (min-width: 760px) {
-  .learn-top {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .learn-top > :only-child {
-    grid-column: 1 / -1;
-  }
   .learn {
     grid-template: 'examples step' / minmax(0, 1fr) minmax(0, 430px);
     align-items: start;
@@ -583,7 +547,7 @@ button.learn-record {
   .learn-trials {
     grid-area: trials;
   }
-  .learn-step {
+  .learn > .step-card {
     grid-area: step;
   }
   .learn-examples {
@@ -607,7 +571,6 @@ button.learn-record {
   .learn-spot { width: 44px; height: 44px; }
   .learn-spot img { width: 34px; height: 34px; }
   .learn-maps .learn-spot img { width: 20px; height: 20px; }
-  .learn-step { padding: 8px 10px; }
   .learn-chart { gap: 4px; }
   .learn-trial { padding: 5px 1px; font-size: 13px; }
   .learn-trial b { font-size: 15px; }

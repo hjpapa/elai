@@ -624,7 +624,8 @@ export const ch7: Chapter = {
       ]
     },
     "data": {
-      "intro": "한 질문에 두 답이 왔어요.\n세 자료를 다 읽고 없는 말을 찾아요.",
+      "intro": "공방 도구를 앵무새에게 두 번 물었어요.\n답이 맞는지 자료와 비교해 봐요.",
+      "goal": "앵무새 말은 모두 사실일까요?",
       "sources": [
         {
           "id": "map",
@@ -647,6 +648,7 @@ export const ch7: Chapter = {
           "id": "table",
           "ask": "plain",
           "text": "그림 도구는 창가 탁자에 있어요.",
+          "look": "탁자",
           "source": "map",
           "choices": [
             "자료와 같아요",
@@ -659,6 +661,7 @@ export const ch7: Chapter = {
           "id": "paint",
           "ask": "plain",
           "text": "물감은 다섯 통이에요.",
+          "look": "물감",
           "source": "none",
           "choices": [
             "자료와 같아요",
@@ -671,6 +674,7 @@ export const ch7: Chapter = {
           "id": "brushes",
           "ask": "plain",
           "text": "붓은 여섯 자루예요.",
+          "look": "자루",
           "source": "ledger",
           "choices": [
             "자료와 같아요",
@@ -683,6 +687,7 @@ export const ch7: Chapter = {
           "id": "rinse",
           "ask": "plain",
           "text": "쓴 붓은 물에 헹궈요.",
+          "look": "헹궈요",
           "source": "note",
           "choices": [
             "자료와 같아요",
@@ -695,6 +700,7 @@ export const ch7: Chapter = {
           "id": "handle",
           "ask": "plain",
           "text": "붓 손잡이는 모두 파란색이에요.",
+          "look": "손잡이",
           "source": "none",
           "choices": [
             "자료와 같아요",
@@ -707,6 +713,7 @@ export const ch7: Chapter = {
           "id": "count",
           "ask": "grounded",
           "text": "붓은 세 자루예요.",
+          "look": "자루",
           "source": "ledger",
           "choices": [
             "자료와 같아요",
@@ -719,6 +726,7 @@ export const ch7: Chapter = {
           "id": "ink",
           "ask": "grounded",
           "text": "준비 기록에는 물감 수가 없어요.",
+          "look": "준비 기록",
           "source": "ledger",
           "choices": [
             "자료와 같아요",
@@ -731,6 +739,7 @@ export const ch7: Chapter = {
           "id": "stand",
           "ask": "grounded",
           "text": "씻은 붓은 붓통에 꽂아요.",
+          "look": "붓통",
           "source": "note",
           "choices": [
             "자료와 같아요",
@@ -740,8 +749,13 @@ export const ch7: Chapter = {
           "answer": 0
         }
       ],
-      "hint": "없는 말인지 세 자료를 다 읽고 봐요.\n다른 수가 적혔는지도 살펴요.",
-      "explain": "기록과 다른 말과 없는 말을 가렸어요.\n자료를 줘도 마지막 확인은 사람이 해요.",
+      "tags": [
+        "같아요",
+        "달라요",
+        "없는 말"
+      ],
+      "hint": "낱말과 수가 똑같은지 살펴봐요.\n자료에 없는 말이 있는지도 봐요.",
+      "explain": "자료와 다른 말, 없는 말을 찾았어요.\n자료를 줘도 마지막 확인은 사람이 해요.",
       "asks": [
         {
           "id": "plain",
@@ -755,7 +769,7 @@ export const ch7: Chapter = {
         }
       ],
       "compare": {
-        "q": "자료를 주고 묻자 어떤 점이 달라졌나요?",
+        "q": "자료를 주고 물으니 무엇이 달라졌나요?",
         "choices": [
           "이제는 따로 확인하지 않아도 돼요",
           "물감 수를 모른다고 밝혀 줬어요",
